@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #FDFBF7; /* Very Light Cream */
+    color: #0A2D62; /* Secondary color for typography */
+  }
+}
+
+/* Custom premium styles */
+.glassmorphism {
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #FF5A00 0%, #E64A19 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.bg-gradient-primary {
+  background: linear-gradient(135deg, #FF5A00 0%, #FF7043 100%);
+}
+
+.bg-gradient-secondary {
+  background: linear-gradient(135deg, #0A2D62 0%, #153E75 100%);
+}
+
+.shadow-premium {
+  box-shadow: 0 10px 30px -10px rgba(10, 45, 98, 0.08), 
+              0 1px 3px rgba(10, 45, 98, 0.02);
+}
+
+.shadow-premium-hover {
+  box-shadow: 0 20px 40px -15px rgba(255, 90, 0, 0.15), 
+              0 1px 10px rgba(10, 45, 98, 0.05);
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

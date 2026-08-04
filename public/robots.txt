@@ -1,0 +1,26 @@
+# robots.txt for https://www.chunavpracharsamagri.com
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /private/
+Disallow: /login/
+Disallow: /cart/
+Disallow: /checkout/
+
+# Crawl-delay helps server load
+Crawl-delay: 2
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+Sitemap: https://www.chunavpracharsamagri.com/sitemap.xml
+Host: https://www.chunavpracharsamagri.com
