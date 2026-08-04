@@ -16,7 +16,7 @@ const Home = () => {
 
   const triggerBulkCombo = (comboName) => {
     const message = `नमस्ते, मैं विशेष राजस्थान चुनाव कॉम्बो पैक "${comboName}" के बारे में थोक ऑर्डर जानकारी प्राप्त करना चाहता हूँ।`;
-    window.open(`https://wa.me/9770319418?text=${encodeURIComponent(message)}`, "_blank");
+    window.open(`https://wa.me/919770319418?text=${encodeURIComponent(message)}`, "_blank");
   };
 
   const comboPacks = [
@@ -205,7 +205,7 @@ const Home = () => {
       {/* Floating Buttons */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3">
         <a 
-          href="https://wa.me/9770319418" 
+          href="https://wa.me/919770319418" 
           target="_blank" 
           rel="noopener noreferrer" 
           className="w-14 h-14 rounded-full bg-[#118C4F] text-white flex items-center justify-center shadow-2xl hover:scale-105 transition"

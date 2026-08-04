@@ -23,8 +23,9 @@ const MainContact = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    console.log("Form submitted:", formData);
-    alert("Thank you for your message! We'll get back to you soon.");
+    const whatsappMessage = `नमस्ते! मैं अपनी चुनाव प्रचार सामग्री के संबंध में संपर्क करना चाहता हूँ।\n\n📌 *संपर्क विवरण:*\n• नाम: ${formData.name}\n• ईमेल: ${formData.email || "नहीं दिया"}\n• संदेश: ${formData.message}`;
+    const whatsappUrl = `https://wa.me/919770319418?text=${encodeURIComponent(whatsappMessage)}`;
+    window.open(whatsappUrl, '_blank');
     setFormData({ name: "", email: "", message: "" });
   };
 

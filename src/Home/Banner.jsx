@@ -81,7 +81,7 @@ const Banner = () => {
               अभी ऑर्डर करें
             </a>
             <a 
-              href="https://wa.me/9770319418" 
+              href="https://wa.me/919770319418" 
               target="_blank" 
               rel="noopener noreferrer" 
               className="flex items-center justify-center gap-1 sm:gap-2 bg-[#118C4F] hover:bg-[#0E7743] text-white font-extrabold text-[10px] sm:text-xs md:text-base px-3.5 py-1.5 sm:px-6 sm:py-3 rounded-xl sm:rounded-2xl shadow-md shadow-green-600/20 hover:shadow-green-600/35 transition-all duration-200 cursor-pointer"

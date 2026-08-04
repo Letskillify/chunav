@@ -45,7 +45,7 @@ const BestSeller = () => {
 
   const handleBuy = (productName, price) => {
     const message = `नमस्ते, मैं बेस्ट सेलर उत्पाद "${productName}" (${price}) के संबंध में ऑर्डर देना चाहता हूँ।`;
-    window.open(`https://wa.me/9770319418?text=${encodeURIComponent(message)}`, "_blank");
+    window.open(`https://wa.me/919770319418?text=${encodeURIComponent(message)}`, "_blank");
   };
 
   return (

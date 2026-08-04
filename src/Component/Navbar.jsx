@@ -154,7 +154,7 @@ export default function ElectionNavbar() {
             </a>
 
             <a 
-              href="https://wa.me/9770319418" 
+              href="https://wa.me/919770319418" 
               target="_blank" 
               rel="noopener noreferrer"
               className="flex items-center gap-2 bg-[#118C4F] hover:bg-[#118C4F]/95 text-white font-bold text-xs md:text-sm px-4 py-2.5 rounded-full shadow-md hover:shadow-lg transition-all duration-300"

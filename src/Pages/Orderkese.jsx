@@ -202,7 +202,7 @@ const OrderSection = () => {
 
               <div className="flex flex-col sm:flex-row justify-center gap-4 mb-8">
                 {[
-                  { bg: 'bg-green-500', text: 'WhatsApp पर चैट करें', icon: '📱', link: 'https://wa.me/9770319418' },
+                  { bg: 'bg-green-500', text: 'WhatsApp पर चैट करें', icon: '📱', link: 'https://wa.me/919770319418' },
                   { bg: 'bg-white', textColor: 'text-blue-600', text: 'कॉल करें', icon: '📞', link: 'tel:9770319418' },
                   { bg: 'bg-transparent border-2 border-white', text: 'ईमेल करें', icon: '📧', link: 'mailto:info@example.com' }
                 ].map((button, index) => (

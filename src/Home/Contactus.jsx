@@ -18,13 +18,15 @@ export default function ContactUs() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    alert(`Thank you, ${formData.name}! Your message has been received.`);
+    const whatsappMessage = `नमस्ते! मैं अपनी चुनाव प्रचार सामग्री के संबंध में मैसेज भेज रहा हूँ।\n\n📌 *विवरण:*\n• नाम: ${formData.name}\n• ईमेल: ${formData.email || "नहीं दिया"}\n• संदेश: ${formData.message}`;
+    const whatsappUrl = `https://wa.me/919770319418?text=${encodeURIComponent(whatsappMessage)}`;
+    window.open(whatsappUrl, '_blank');
     setFormData({ name: "", email: "", message: "" });
   };
 
   const contactViaWhatsApp = () => {
-    const phoneNumber = "9770319418";
-    const message = `नमस्ते, मैं ${formData.name || "एक ग्राहक"} हूं। मैं आपके चुनाव प्रचार उत्पादों के बारे में जानकारी चाहता/चाहती हूं।`;
+    const phoneNumber = "919770319418";
+    const message = `नमस्ते, मैं ${formData.name || "एक ग्राहक"} हूं। मैं आपके चुनाव प्रचार उत्पादों के बारे में जानकारी चाहता/चाहती हूं।${formData.message ? `\n\nसंदेश: ${formData.message}` : ''}`;
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
   };

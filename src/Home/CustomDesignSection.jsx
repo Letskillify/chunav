@@ -20,7 +20,7 @@ const CustomDesignSection = () => {
     e.preventDefault();
     const message = `नमस्ते! मैं अपनी प्रचार सामग्री के लिए कस्टम डिज़ाइन बनवाना चाहता हूँ।\n\n📌 *विवरण:*\n• नाम: ${formData.name || "उम्मीदवार"}\n• मोबाइल: ${formData.mobile || "नहीं दिया"}\n• उत्पाद (चीज़): ${formData.item || "चयनित नहीं"}\n• साइज़: ${formData.size || "चयनित नहीं"}\n• विशेष आवश्यकताएं: ${formData.details || "कोई विशेष निर्देश नहीं"}`;
     
-    window.open(`https://wa.me/9770319418?text=${encodeURIComponent(message)}`, "_blank");
+    window.open(`https://wa.me/919770319418?text=${encodeURIComponent(message)}`, "_blank");
   };
 
   return (

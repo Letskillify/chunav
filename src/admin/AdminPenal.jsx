@@ -1,42 +1,72 @@
 import React, { useState, useEffect } from 'react';
 import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from '../Firebase';
+import { db } from '../Firebase';
 import axios from "axios";
 import SEO from '../Component/SEO';
+import { 
+  FiPackage, FiFileText, FiPlus, FiEdit, FiTrash2, 
+  FiSearch, FiCheck, FiX, FiUploadCloud, FiStar, 
+  FiGrid, FiTrendingUp, FiExternalLink, FiRefreshCw, FiEye
+} from 'react-icons/fi';
 
 const AdminPanel = () => {
-  const [activeTab, setActiveTab] = useState('products');
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'products', 'blogs'
   const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  
   const [blogs, setBlogs] = useState([]);
+  const [blogSearchQuery, setBlogSearchQuery] = useState('');
 
   const [editingProduct, setEditingProduct] = useState(null);
   const [editingBlog, setEditingBlog] = useState(null);
-  const [newProduct, setNewProduct] = useState({
-    description: '',
-    category: '',
-    isBestSeller: true,
-    isNewArrival: true,
-    imageUrls: [] // Changed from imageUrl to imageUrls (array)
-  });
 
-  const [newBlog, setNewBlog] = useState({ title: '', content: '' });
+  const [deleteConfirm, setDeleteConfirm] = useState({ show: false, id: null, type: null });
+
+  // Initial Product State
+  const initialProductState = {
+    name: '',
+    price: '',
+    unit: 'पीस',
+    category: '',
+    description: '',
+    isBestSeller: false,
+    isNewArrival: true,
+    imageUrls: []
+  };
+
+  const [newProduct, setNewProduct] = useState(initialProductState);
+
+  // Initial Blog State
+  const initialBlogState = {
+    title: '',
+    author: 'आदित्यम् टीम',
+    category: 'चुनाव',
+    readTime: '4 min read',
+    image: '',
+    description: '',
+    content: '',
+    tags: 'चुनाव, प्रचार, बैनर'
+  };
+
+  const [newBlog, setNewBlog] = useState(initialBlogState);
+
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
+  const [successMessage, setSuccessMessage] = useState(null);
   const [progress, setProgress] = useState(0);
 
-  // Categories
+  // Categories list
   const categories = [
-    "जैन",
-    "साड़ियाँ",
-   "शाल",
-    "टोपी",
     "बीजेपी",
     "कांग्रेस",
-    'आरडीजे',
-    'जेडीयू',
+    "आरडीजे",
+    "जेडीयू",
+    "जैन",
+    "साड़ियाँ",
+    "शाल",
+    "टोपी",
     "धार्मिक",
     "समारोह",
     "तिरंगा",
@@ -47,18 +77,18 @@ const AdminPanel = () => {
     "अन्य"
   ];
 
-
-  // Filter products when category changes or products are updated
-  useEffect(() => {
-    if (selectedCategory === 'all') {
-      setFilteredProducts(products);
+  // Show Toast
+  const showToast = (msg, isError = false) => {
+    if (isError) {
+      setError(msg);
+      setTimeout(() => setError(null), 5000);
     } else {
-      const filtered = products.filter(product => product.category === selectedCategory);
-      setFilteredProducts(filtered);
+      setSuccessMessage(msg);
+      setTimeout(() => setSuccessMessage(null), 4000);
     }
-  }, [selectedCategory, products]);
+  };
 
-  // Firebase से products fetch करें
+  // Firebase Realtime Listener for Products
   useEffect(() => {
     const unsubscribe = onSnapshot(collection(db, 'products'), (snapshot) => {
       const productsData = [];
@@ -66,13 +96,14 @@ const AdminPanel = () => {
         productsData.push({ id: doc.id, ...doc.data() });
       });
       setProducts(productsData);
-      setFilteredProducts(productsData); // Initialize filtered products with all products
+    }, (err) => {
+      showToast(`Products fetch error: ${err.message}`, true);
     });
 
     return () => unsubscribe();
   }, []);
 
-  // Firebase से blogs fetch करें
+  // Firebase Realtime Listener for Blogs
   useEffect(() => {
     const unsubscribe = onSnapshot(collection(db, 'blogs'), (snapshot) => {
       const blogsData = [];
@@ -80,15 +111,37 @@ const AdminPanel = () => {
         blogsData.push({ id: doc.id, ...doc.data() });
       });
       setBlogs(blogsData);
+    }, (err) => {
+      showToast(`Blogs fetch error: ${err.message}`, true);
     });
 
     return () => unsubscribe();
   }, []);
 
-  // Fixed Image upload function for multiple files
+  // Filter products by Search & Category
+  useEffect(() => {
+    let result = [...products];
+
+    if (selectedCategory !== 'all') {
+      result = result.filter(p => p.category === selectedCategory);
+    }
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(p => 
+        (p.name && p.name.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q)) ||
+        (p.description && p.description.toLowerCase().includes(q))
+      );
+    }
+
+    setFilteredProducts(result);
+  }, [selectedCategory, searchQuery, products]);
+
+  // Cloudinary Image Upload (Multiple)
   const handleImageUpload = async (files) => {
     if (!files || files.length === 0) {
-      setError("कृपया पहले एक फाइल चुनें");
+      showToast("कृपया अपलोड करने के लिए छवि (Image) चुनें", true);
       return [];
     }
 
@@ -96,23 +149,22 @@ const AdminPanel = () => {
     setError(null);
 
     try {
-      // सभी फाइल्स को एक साथ अपलोड करने के लिए Promise.all का इस्तेमाल
-      const uploadPromises = files.map((file) => {
+      const uploadPromises = Array.from(files).map((file) => {
         return new Promise(async (resolve, reject) => {
           if (!file.type.match("image.*")) {
-            reject("कृपया एक इमेज फाइल चुनें (JPEG, PNG, GIF, आदि)");
+            reject("केवल इमेज फाइलें (JPG, PNG, WEBP) अपलोड कर सकते हैं");
             return;
           }
 
-          if (file.size > 5 * 1024 * 1024) {
-            reject("फाइल का आकार बहुत बड़ा है। अधिकतम आकार 5MB है");
+          if (file.size > 10 * 1024 * 1024) {
+            reject("फाइल साइज़ 10MB से कम होना चाहिए");
             return;
           }
 
           try {
             const formData = new FormData();
             formData.append("file", file);
-            formData.append("upload_preset", "Chunnav"); // Cloudinary preset
+            formData.append("upload_preset", "Chunnav");
 
             const response = await axios.post(
               "https://api.cloudinary.com/v1_1/dp3nm0gjy/image/upload",
@@ -129,344 +181,590 @@ const AdminPanel = () => {
 
             resolve(response.data.secure_url);
           } catch (err) {
-            reject("अपलोड विफल: " + err.message);
+            reject("अपलोड असफल रहा: " + err.message);
           }
         });
       });
 
-      // सभी uploads के पूरे होने का इंतज़ार
       const uploadedUrls = await Promise.all(uploadPromises);
-
       setUploading(false);
       setProgress(100);
+      showToast(`${uploadedUrls.length} इमेज सफलतापूर्वक अपलोड हुई`);
       return uploadedUrls;
-    } catch (error) {
-      console.error("Error uploading images:", error);
-      setError(error.toString());
+    } catch (err) {
+      console.error("Error uploading images:", err);
+      showToast(err.toString(), true);
       setUploading(false);
       return [];
     }
   };
 
-  // Product Functions with Firebase
+  // Add Product
   const addProduct = async () => {
     if (!newProduct.category) {
-      setError('कृपया श्रेणी चुनें');
+      showToast('कृपया उत्पाद की श्रेणी चुनें', true);
       return;
     }
 
     if (newProduct.imageUrls.length === 0) {
-      setError('कृपया कम से कम एक छवि जोड़ें');
-      return;
-    }
-
-    if (uploading) {
-      setError('कृपया इमेज के अपलोड होने का इंतज़ार करें');
+      showToast('कृपया कम से कम एक उत्पाद छवि जोड़ें', true);
       return;
     }
 
     try {
       await addDoc(collection(db, 'products'), {
         ...newProduct,
+        name: newProduct.name || newProduct.category + " सामग्री",
         createdAt: new Date()
       });
-      setNewProduct({
-        description: '',
-        category: '',
-        isBestSeller:  false,
-        isNewArrival:  false,
-        imageUrls: []
-      });
-      setError(null);
-    } catch (error) {
-      console.error('Error adding product:', error);
-      setError(`उत्पाद जोड़ने में त्रुटि: ${error.message}`);
+      setNewProduct(initialProductState);
+      showToast('नया उत्पाद सफलतापूर्वक जोड़ा गया!');
+    } catch (err) {
+      showToast(`उत्पाद जोड़ने में त्रुटि: ${err.message}`, true);
     }
   };
 
-  const editProduct = (product) => {
-    setEditingProduct({ ...product });
-  };
-
+  // Update Product
   const updateProduct = async () => {
+    if (!editingProduct) return;
     try {
       const productRef = doc(db, 'products', editingProduct.id);
       await updateDoc(productRef, editingProduct);
       setEditingProduct(null);
-      setError(null);
-    } catch (error) {
-      console.error('Error updating product:', error);
-      setError(`उत्पाद अपडेट करने में त्रुटि: ${error.message}`);
+      showToast('उत्पाद अद्यतन (Update) हो गया!');
+    } catch (err) {
+      showToast(`उत्पाद अपडेट में त्रुटि: ${err.message}`, true);
     }
   };
 
+  // Quick Toggle Best Seller / New Arrival
+  const toggleProductFlag = async (product, flagName) => {
+    try {
+      const productRef = doc(db, 'products', product.id);
+      await updateDoc(productRef, {
+        [flagName]: !product[flagName]
+      });
+      showToast(`उत्पाद का ${flagName === 'isBestSeller' ? 'बेस्ट सेलर' : 'न्यू अराइवल'} स्टेटस अपडेट किया गया`);
+    } catch (err) {
+      showToast(`अपडेट त्रुटि: ${err.message}`, true);
+    }
+  };
+
+  // Delete Product
   const deleteProduct = async (id) => {
     try {
       await deleteDoc(doc(db, 'products', id));
-      setError(null);
-    } catch (error) {
-      console.error('Error deleting product:', error);
-      setError(`उत्पाद हटाने में त्रुटि: ${error.message}`);
+      setDeleteConfirm({ show: false, id: null, type: null });
+      showToast('उत्पाद सफलता से हटा दिया गया');
+    } catch (err) {
+      showToast(`हटाने में त्रुटि: ${err.message}`, true);
     }
   };
 
-  // Blog Functions with Firebase
+  // Add Blog
   const addBlog = async () => {
-    if (newBlog.title && newBlog.content) {
-      try {
-        await addDoc(collection(db, 'blogs'), {
-          ...newBlog,
-          date: new Date().toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' }),
-          createdAt: new Date()
-        });
-        setNewBlog({ title: '', content: '' });
-        setError(null);
-      } catch (error) {
-        console.error('Error adding blog:', error);
-        setError(`ब्लॉग जोड़ने में त्रुटि: ${error.message}`);
-      }
+    if (!newBlog.title || !newBlog.content) {
+      showToast('कृपया ब्लॉग शीर्षक और सामग्री भरें', true);
+      return;
+    }
+
+    try {
+      const tagsArray = typeof newBlog.tags === 'string' ? newBlog.tags.split(',').map(t => t.trim()) : newBlog.tags;
+
+      await addDoc(collection(db, 'blogs'), {
+        ...newBlog,
+        tags: tagsArray,
+        date: new Date().toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' }),
+        createdAt: new Date()
+      });
+
+      setNewBlog(initialBlogState);
+      showToast('नया ब्लॉग सफलतापूर्वक प्रकाशित हुआ!');
+    } catch (err) {
+      showToast(`ब्लॉग जोड़ने में त्रुटि: ${err.message}`, true);
     }
   };
 
-  const editBlog = (blog) => {
-    setEditingBlog({ ...blog });
-  };
-
+  // Update Blog
   const updateBlog = async () => {
+    if (!editingBlog) return;
     try {
       const blogRef = doc(db, 'blogs', editingBlog.id);
-      await updateDoc(blogRef, editingBlog);
+      const tagsArray = typeof editingBlog.tags === 'string' ? editingBlog.tags.split(',').map(t => t.trim()) : editingBlog.tags;
+      
+      await updateDoc(blogRef, {
+        ...editingBlog,
+        tags: tagsArray
+      });
       setEditingBlog(null);
-      setError(null);
-    } catch (error) {
-      console.error('Error updating blog:', error);
-      setError(`ब्लॉग अपडेट करने में त्रुटि: ${error.message}`);
+      showToast('ब्लॉग अपडेट हो गया!');
+    } catch (err) {
+      showToast(`ब्लॉग अपडेट में त्रुटि: ${err.message}`, true);
     }
   };
 
+  // Delete Blog
   const deleteBlog = async (id) => {
     try {
       await deleteDoc(doc(db, 'blogs', id));
-      setError(null);
-    } catch (error) {
-      console.error('Error deleting blog:', error);
-      setError(`ब्लॉग हटाने में त्रुटि: ${error.message}`);
+      setDeleteConfirm({ show: false, id: null, type: null });
+      showToast('ब्लॉग हटा दिया गया');
+    } catch (err) {
+      showToast(`ब्लॉग हटाने में त्रुटि: ${err.message}`, true);
     }
   };
 
-  // Function to remove an image from the new product
-  const removeImage = (index) => {
-    const updatedImages = [...newProduct.imageUrls];
-    updatedImages.splice(index, 1);
-    setNewProduct({ ...newProduct, imageUrls: updatedImages });
-  };
-
-  // Function to remove an image from the editing product
-  const removeEditingImage = (index) => {
-    const updatedImages = [...editingProduct.imageUrls];
-    updatedImages.splice(index, 1);
-    setEditingProduct({ ...editingProduct, imageUrls: updatedImages });
-  };
+  // Stats
+  const bestSellerCount = products.filter(p => p.isBestSeller).length;
+  const newArrivalCount = products.filter(p => p.isNewArrival).length;
 
   return (
     <>
-      <SEO noindex={true} title="एडमिन पैनल | चुनाव प्रचार सामग्री" description="एडमिन पैनल" />
-      <div className="min-h-screen bg-gray-100 p-6">
-      <div className="max-w-6xl mx-auto bg-white rounded-xl shadow-md overflow-hidden">
-        {/* Header */}
-        <div className="p-6 bg-gradient-to-r from-[#ff6a00] to-[#ff2d00] text-white">
-          <h1 className="text-2xl font-bold">एडमिन पैनल</h1>
-          <p className="mt-2">चुनाव प्रचार सामग्री वेबसाइट प्रबंधन</p>
-        </div>
+      <SEO noindex={true} title="एडमिन कंट्रोल पैनल | चुनाव प्रचार सामग्री" description="वेबसाइट कंट्रोल पैनल" />
+      
+      <div className="min-h-screen bg-[#F4F6F9] font-sans">
+        
+        {/* Top Executive Header */}
+        <header className="bg-[#0A2D62] text-white border-b-4 border-[#FF5A00] shadow-md sticky top-0 z-40">
+          <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            
+            {/* Title */}
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-[#FF5A00] rounded-xl flex items-center justify-center text-white font-black text-xl shadow">
+                अ
+              </div>
+              <div>
+                <h1 className="text-xl md:text-2xl font-black tracking-tight flex items-center gap-2">
+                  चुनाव प्रचार सामग्री — एडमिन पैनल
+                </h1>
+                <p className="text-xs text-orange-200 font-medium">संपूर्ण उत्पाद एवं ब्लॉग प्रबंधन डैशबोर्ड</p>
+              </div>
+            </div>
 
-        {/* Error Message */}
+            {/* Header Action Buttons */}
+            <div className="flex items-center gap-3">
+              <a 
+                href="/" 
+                target="_blank" 
+                rel="noreferrer"
+                className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3.5 py-2 rounded-lg backdrop-blur transition"
+              >
+                <FiExternalLink size={14} />
+                <span>वेबसाइट देखें</span>
+              </a>
+
+              <button 
+                onClick={() => {
+                  setNewProduct(initialProductState);
+                  setActiveTab('products');
+                }}
+                className="flex items-center gap-1.5 bg-[#FF5A00] hover:bg-[#FF7043] text-white text-xs font-extrabold px-4 py-2 rounded-lg shadow transition"
+              >
+                <FiPlus size={16} />
+                <span>नया उत्पाद</span>
+              </button>
+            </div>
+
+          </div>
+        </header>
+
+        {/* Toast Alerts */}
         {error && (
-          <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mx-6 mt-4">
-            <p>{error}</p>
+          <div className="max-w-7xl mx-auto px-4 mt-4">
+            <div className="bg-red-500 text-white p-4 rounded-xl shadow-md flex justify-between items-center animate-fade-in">
+              <span className="font-semibold text-sm">⚠️ {error}</span>
+              <button onClick={() => setError(null)}><FiX size={18} /></button>
+            </div>
           </div>
         )}
 
-        {/* Tabs */}
-        <div className="flex border-b">
-          <button
-            className={`py-4 px-6 font-medium ${activeTab === 'products' ? 'border-b-2 border-[#ff6a00] text-[#ff6a00]' : 'text-gray-500'}`}
-            onClick={() => setActiveTab('products')}
-          >
-            उत्पाद प्रबंधन
-          </button>
-          <button
-            className={`py-4 px-6 font-medium ${activeTab === 'blogs' ? 'border-b-2 border-[#ff6a00] text-[#ff6a00]' : 'text-gray-500'}`}
-            onClick={() => setActiveTab('blogs')}
-          >
-            ब्लॉग प्रबंधन
-          </button>
-        </div>
+        {successMessage && (
+          <div className="max-w-7xl mx-auto px-4 mt-4">
+            <div className="bg-[#118C4F] text-white p-4 rounded-xl shadow-md flex justify-between items-center animate-fade-in">
+              <span className="font-semibold text-sm">✅ {successMessage}</span>
+              <button onClick={() => setSuccessMessage(null)}><FiX size={18} /></button>
+            </div>
+          </div>
+        )}
 
-        {/* Products Tab */}
-        {activeTab === 'products' && (
-          <div className="p-6">
-            <h2 className="text-xl font-semibold mb-4">उत्पाद जोड़ें</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-              <input
-                type="text"
-                placeholder="विवरण (वैकल्पिक)"
-                className="p-3 border rounded-md"
-                value={newProduct.description}
-                onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
-              />
-              <select
-                className="p-3 border rounded-md"
-                value={newProduct.category}
-                onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
-              >
-                <option value="">श्रेणी चुनें *</option>
-                {categories.map((category, index) => (
-                  <option key={index} value={category}>{category}</option>
-                ))}
-              </select>
+        {/* Main Content Area */}
+        <div className="max-w-7xl mx-auto px-4 py-6">
 
-              {/* Multiple Image Upload */}
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">उत्पाद छवियाँ * (एक से अधिक चुन सकते हैं)</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={async (e) => {
-                    const files = Array.from(e.target.files);
-                    if (files.length > 0) {
-                      const imageUrls = await handleImageUpload(files);
-                      if (imageUrls.length > 0) {
-                        setNewProduct({
-                          ...newProduct,
-                          imageUrls: [...newProduct.imageUrls, ...imageUrls]
-                        });
-                      }
-                    }
-                  }}
-                  className="p-2 border rounded-md w-full"
-                  disabled={uploading}
-                />
-
-                {uploading && (
-                  <div className="mt-2">
-                    <div className="w-full bg-gray-200 rounded-full h-2.5">
-                      <div
-                        className="bg-blue-600 h-2.5 rounded-full"
-                        style={{ width: `${progress}%` }}
-                      ></div>
-                    </div>
-                    <p className="text-sm text-blue-600 mt-1">छवियाँ अपलोड हो रही हैं... {progress}%</p>
-                  </div>
-                )}
-
-                {newProduct.imageUrls.length > 0 && (
-                  <div className="mt-4">
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">चयनित छवियाँ:</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {newProduct.imageUrls.map((url, index) => (
-                        <div key={index} className="relative">
-                          <img src={url} alt={`Preview ${index}`} className="h-20 w-20 object-cover rounded-md" />
-                          <button
-                            onClick={() => removeImage(index)}
-                            className="absolute top-0 right-0 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+          {/* Stats Bar Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div 
+              onClick={() => setActiveTab('products')}
+              className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-md transition cursor-pointer flex items-center justify-between"
+            >
+              <div>
+                <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block">कुल उत्पाद</span>
+                <span className="text-2xl md:text-3xl font-black text-[#0A2D62] mt-1 block">{products.length}</span>
               </div>
-
-              {/* Checkboxes */}
-              <div className="flex space-x-4 md:col-span-2">
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={newProduct.isBestSeller}
-                    onChange={(e) => setNewProduct({ ...newProduct, isBestSeller: e.target.checked })}
-                    className="h-4 w-4 text-[#ff6a00] rounded"
-                  />
-                  <span className="ml-2 text-gray-700">बेस्ट सेलर</span>
-                </label>
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={newProduct.isNewArrival}
-                    onChange={(e) => setNewProduct({ ...newProduct, isNewArrival: e.target.checked })}
-                    className="h-4 w-4 text-[#ff6a00] rounded"
-                  />
-                  <span className="ml-2 text-gray-700">न्यू अराइवल</span>
-                </label>
+              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#0A2D62] flex items-center justify-center">
+                <FiPackage size={22} />
               </div>
             </div>
-            <button
-              className="bg-[#ff6a00] text-white py-2 px-6 rounded-md hover:bg-[#ff2d00] transition disabled:opacity-50"
-              onClick={addProduct}
-              disabled={uploading || !newProduct.category || newProduct.imageUrls.length === 0}
+
+            <div 
+              onClick={() => { setActiveTab('products'); setSelectedCategory('all'); }}
+              className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-md transition cursor-pointer flex items-center justify-between"
             >
-              {uploading ? 'जोड़ रहे हैं...' : 'उत्पाद जोड़ें'}
+              <div>
+                <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block">बेस्ट सेलर</span>
+                <span className="text-2xl md:text-3xl font-black text-[#FF5A00] mt-1 block">{bestSellerCount}</span>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#FF5A00] flex items-center justify-center">
+                <FiStar size={22} />
+              </div>
+            </div>
+
+            <div 
+              onClick={() => { setActiveTab('products'); setSelectedCategory('all'); }}
+              className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-md transition cursor-pointer flex items-center justify-between"
+            >
+              <div>
+                <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block">न्यू अराइवल</span>
+                <span className="text-2xl md:text-3xl font-black text-[#118C4F] mt-1 block">{newArrivalCount}</span>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-green-50 text-[#118C4F] flex items-center justify-center">
+                <FiTrendingUp size={22} />
+              </div>
+            </div>
+
+            <div 
+              onClick={() => setActiveTab('blogs')}
+              className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-md transition cursor-pointer flex items-center justify-between"
+            >
+              <div>
+                <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block">कुल ब्लॉग</span>
+                <span className="text-2xl md:text-3xl font-black text-purple-600 mt-1 block">{blogs.length}</span>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                <FiFileText size={22} />
+              </div>
+            </div>
+          </div>
+
+          {/* Tab Navigation Pill Bar */}
+          <div className="flex border-b border-gray-200 bg-white rounded-2xl p-1.5 mb-8 shadow-xs">
+            <button
+              className={`flex-1 py-3 px-4 text-xs md:text-sm font-extrabold rounded-xl transition flex items-center justify-center gap-2 ${
+                activeTab === 'overview' ? 'bg-[#0A2D62] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
+              }`}
+              onClick={() => setActiveTab('overview')}
+            >
+              <FiGrid size={16} />
+              <span>डैशबोर्ड ओवरव्यू</span>
             </button>
 
-            {editingProduct && (
-              <div className="mt-8 p-4 border rounded-lg bg-yellow-50">
-                <h3 className="text-lg font-semibold mb-3">उत्पाद संपादित करें</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <input
-                    type="text"
-                    className="p-2 border rounded-md"
-                    placeholder="विवरण (वैकल्पिक)"
-                    value={editingProduct.description}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
-                  />
-                  <select
-                    className="p-2 border rounded-md"
-                    value={editingProduct.category}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
-                  >
-                    <option value="">श्रेणी चुनें *</option>
-                    {categories.map((category, index) => (
-                      <option key={index} value={category}>{category}</option>
-                    ))}
-                  </select>
+            <button
+              className={`flex-1 py-3 px-4 text-xs md:text-sm font-extrabold rounded-xl transition flex items-center justify-center gap-2 ${
+                activeTab === 'products' ? 'bg-[#0A2D62] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
+              }`}
+              onClick={() => setActiveTab('products')}
+            >
+              <FiPackage size={16} />
+              <span>उत्पाद प्रबंधन ({products.length})</span>
+            </button>
 
-                  {/* Multiple Image Upload for Editing */}
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">अधिक छवियाँ जोड़ें</label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={async (e) => {
-                        const files = Array.from(e.target.files);
-                        if (files.length > 0) {
-                          const imageUrls = await handleImageUpload(files);
-                          if (imageUrls.length > 0) {
-                            setEditingProduct({
-                              ...editingProduct,
-                              imageUrls: [...editingProduct.imageUrls, ...imageUrls]
-                            });
-                          }
+            <button
+              className={`flex-1 py-3 px-4 text-xs md:text-sm font-extrabold rounded-xl transition flex items-center justify-center gap-2 ${
+                activeTab === 'blogs' ? 'bg-[#0A2D62] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
+              }`}
+              onClick={() => setActiveTab('blogs')}
+            >
+              <FiFileText size={16} />
+              <span>ब्लॉग प्रबंधन ({blogs.length})</span>
+            </button>
+          </div>
+
+          {/* TAB 1: OVERVIEW */}
+          {activeTab === 'overview' && (
+            <div className="space-y-8">
+              <div className="bg-gradient-to-r from-[#0A2D62] to-[#1E427B] text-white rounded-3xl p-8 shadow-md">
+                <h2 className="text-2xl font-black mb-2">नमस्ते, एडमिन! 👋</h2>
+                <p className="text-sm text-gray-200 max-w-2xl leading-relaxed">
+                  आप यहाँ से आसानी से चुनाव प्रचार उत्पादों को जोड़ सकते हैं, फ़िल्टर कर सकते हैं, उनकी तस्वीरें अपडेट कर सकते हैं और ब्लॉग पोस्ट्स प्रकाशित कर सकते हैं।
+                </p>
+                <div className="flex flex-wrap gap-4 mt-6">
+                  <button 
+                    onClick={() => setActiveTab('products')}
+                    className="bg-[#FF5A00] hover:bg-[#FF7043] text-white font-extrabold px-5 py-2.5 rounded-xl text-sm transition shadow"
+                  >
+                    + नया उत्पाद जोड़ें
+                  </button>
+                  <button 
+                    onClick={() => setActiveTab('blogs')}
+                    className="bg-white/20 hover:bg-white/30 text-white font-extrabold px-5 py-2.5 rounded-xl text-sm backdrop-blur transition"
+                  >
+                    + नया ब्लॉग लिखें
+                  </button>
+                </div>
+              </div>
+
+              {/* Category-wise Product Distribution Grid */}
+              <div className="bg-white rounded-3xl p-6 border border-gray-200/80 shadow-xs">
+                <h3 className="text-lg font-black text-[#0A2D62] mb-4">श्रेणी अनुसार उत्पाद (Category Breakdown)</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                  {categories.map((cat, idx) => {
+                    const count = products.filter(p => p.category === cat).length;
+                    return (
+                      <div 
+                        key={idx}
+                        onClick={() => {
+                          setSelectedCategory(cat);
+                          setActiveTab('products');
+                        }}
+                        className="bg-[#F8FAFC] border border-gray-200/60 hover:border-[#FF5A00] rounded-2xl p-3.5 transition cursor-pointer text-center group"
+                      >
+                        <span className="block text-xs font-bold text-gray-600 group-hover:text-[#FF5A00] truncate">{cat}</span>
+                        <span className="block text-xl font-black text-[#0A2D62] mt-1">{count}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: PRODUCTS MANAGEMENT */}
+          {activeTab === 'products' && (
+            <div className="space-y-8">
+              
+              {/* Product Add / Edit Form Box */}
+              <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/90 shadow-sm relative">
+                <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
+                  <h2 className="text-xl sm:text-2xl font-black text-[#0A2D62] flex items-center gap-2">
+                    {editingProduct ? <FiEdit className="text-[#FF5A00]" /> : <FiPlus className="text-[#FF5A00]" />}
+                    <span>{editingProduct ? 'उत्पाद संपादित करें (Edit Product)' : 'नया उत्पाद जोड़ें (Add New Product)'}</span>
+                  </h2>
+
+                  {editingProduct && (
+                    <button 
+                      onClick={() => setEditingProduct(null)}
+                      className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-3 py-1.5 rounded-lg transition"
+                    >
+                      रद्द करें
+                    </button>
+                  )}
+                </div>
+
+                {/* Form Fields */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+                  
+                  {/* Name */}
+                  <div>
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">
+                      उत्पाद का नाम <span className="text-[#FF5A00]">*</span>
+                    </label>
+                    <input 
+                      type="text"
+                      placeholder="उदाहरण: बीजेपी पार्टी झंडा (3x2 फीट)"
+                      value={editingProduct ? editingProduct.name : newProduct.name}
+                      onChange={(e) => {
+                        if (editingProduct) {
+                          setEditingProduct({ ...editingProduct, name: e.target.value });
+                        } else {
+                          setNewProduct({ ...newProduct, name: e.target.value });
                         }
                       }}
-                      className="p-2 border rounded-md w-full"
-                      disabled={uploading}
+                      className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#FF5A00] focus:bg-white transition"
                     />
+                  </div>
 
-                    {editingProduct.imageUrls && editingProduct.imageUrls.length > 0 && (
+                  {/* Category */}
+                  <div>
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">
+                      श्रेणी (Category) <span className="text-[#FF5A00]">*</span>
+                    </label>
+                    <select
+                      value={editingProduct ? editingProduct.category : newProduct.category}
+                      onChange={(e) => {
+                        if (editingProduct) {
+                          setEditingProduct({ ...editingProduct, category: e.target.value });
+                        } else {
+                          setNewProduct({ ...newProduct, category: e.target.value });
+                        }
+                      }}
+                      className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#FF5A00] focus:bg-white transition cursor-pointer"
+                    >
+                      <option value="">श्रेणी चुनें</option>
+                      {categories.map((cat, idx) => (
+                        <option key={idx} value={cat}>{cat}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Price */}
+                  <div>
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">
+                      कीमत (₹ Price)
+                    </label>
+                    <div className="flex gap-2">
+                      <input 
+                        type="text"
+                        placeholder="उदाहरण: 120"
+                        value={editingProduct ? editingProduct.price || '' : newProduct.price}
+                        onChange={(e) => {
+                          if (editingProduct) {
+                            setEditingProduct({ ...editingProduct, price: e.target.value });
+                          } else {
+                            setNewProduct({ ...newProduct, price: e.target.value });
+                          }
+                        }}
+                        className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#FF5A00] focus:bg-white transition"
+                      />
+
+                      <select
+                        value={editingProduct ? editingProduct.unit || 'पीस' : newProduct.unit}
+                        onChange={(e) => {
+                          if (editingProduct) {
+                            setEditingProduct({ ...editingProduct, unit: e.target.value });
+                          } else {
+                            setNewProduct({ ...newProduct, unit: e.target.value });
+                          }
+                        }}
+                        className="bg-[#FAFAFA] border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold text-gray-700"
+                      >
+                        <option value="पीस">/ पीस</option>
+                        <option value="मीटर">/ मीटर</option>
+                        <option value="पैकेट">/ पैकेट</option>
+                        <option value="दर्जन">/ दर्जन</option>
+                        <option value="किट">/ किट</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  <div className="md:col-span-3">
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">
+                      विवरण (Description)
+                    </label>
+                    <textarea
+                      rows={2}
+                      placeholder="उत्पाद की विशेषताएं और सामग्री विवरण लिखें..."
+                      value={editingProduct ? editingProduct.description || '' : newProduct.description}
+                      onChange={(e) => {
+                        if (editingProduct) {
+                          setEditingProduct({ ...editingProduct, description: e.target.value });
+                        } else {
+                          setNewProduct({ ...newProduct, description: e.target.value });
+                        }
+                      }}
+                      className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#FF5A00] focus:bg-white transition resize-none"
+                    />
+                  </div>
+
+                  {/* Status Flags Checkboxes */}
+                  <div className="md:col-span-3 flex flex-wrap gap-6 bg-gray-50 p-4 rounded-xl border border-gray-200/60">
+                    <label className="flex items-center gap-2.5 cursor-pointer">
+                      <input 
+                        type="checkbox"
+                        checked={editingProduct ? editingProduct.isBestSeller : newProduct.isBestSeller}
+                        onChange={(e) => {
+                          if (editingProduct) {
+                            setEditingProduct({ ...editingProduct, isBestSeller: e.target.checked });
+                          } else {
+                            setNewProduct({ ...newProduct, isBestSeller: e.target.checked });
+                          }
+                        }}
+                        className="w-4 h-4 text-[#FF5A00] rounded focus:ring-orange-300 cursor-pointer"
+                      />
+                      <span className="text-xs font-extrabold text-[#0A2D62]">★ बेस्ट सेलर उत्पाद में शामिल करें</span>
+                    </label>
+
+                    <label className="flex items-center gap-2.5 cursor-pointer">
+                      <input 
+                        type="checkbox"
+                        checked={editingProduct ? editingProduct.isNewArrival : newProduct.isNewArrival}
+                        onChange={(e) => {
+                          if (editingProduct) {
+                            setEditingProduct({ ...editingProduct, isNewArrival: e.target.checked });
+                          } else {
+                            setNewProduct({ ...newProduct, isNewArrival: e.target.checked });
+                          }
+                        }}
+                        className="w-4 h-4 text-[#118C4F] rounded focus:ring-green-300 cursor-pointer"
+                      />
+                      <span className="text-xs font-extrabold text-[#0A2D62]">⚡ न्यू अराइवल (New Arrival) में शामिल करें</span>
+                    </label>
+                  </div>
+
+                  {/* Image Upload Area */}
+                  <div className="md:col-span-3">
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">
+                      उत्पाद की छवियाँ (Product Images) <span className="text-[#FF5A00]">*</span>
+                    </label>
+
+                    <div className="border-2 border-dashed border-gray-200 rounded-2xl p-5 text-center bg-[#FDFBF7] hover:border-[#FF5A00] transition">
+                      <input 
+                        type="file" 
+                        accept="image/*"
+                        multiple
+                        id="product-image-upload"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const files = e.target.files;
+                          if (files && files.length > 0) {
+                            const uploadedUrls = await handleImageUpload(files);
+                            if (uploadedUrls.length > 0) {
+                              if (editingProduct) {
+                                setEditingProduct({
+                                  ...editingProduct,
+                                  imageUrls: [...(editingProduct.imageUrls || []), ...uploadedUrls]
+                                });
+                              } else {
+                                setNewProduct({
+                                  ...newProduct,
+                                  imageUrls: [...newProduct.imageUrls, ...uploadedUrls]
+                                });
+                              }
+                            }
+                          }
+                        }}
+                      />
+                      <label htmlFor="product-image-upload" className="cursor-pointer flex flex-col items-center justify-center">
+                        <FiUploadCloud size={32} className="text-[#FF5A00] mb-2" />
+                        <span className="text-sm font-black text-[#0A2D62]">छवियाँ चुनने के लिए यहाँ क्लिक करें</span>
+                        <span className="text-xs text-gray-500 mt-1 font-medium">आप एक से अधिक इमेजेस (Multiple Images) अपलोड कर सकते हैं</span>
+                      </label>
+                    </div>
+
+                    {/* Progress Bar */}
+                    {uploading && (
+                      <div className="mt-3">
+                        <div className="flex justify-between text-xs font-bold text-gray-600 mb-1">
+                          <span>अपलोड हो रहा है...</span>
+                          <span>{progress}%</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+                          <div className="bg-[#FF5A00] h-2 rounded-full transition-all duration-300" style={{ width: `${progress}%` }}></div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Removable Image Previews */}
+                    {((editingProduct ? editingProduct.imageUrls : newProduct.imageUrls) || []).length > 0 && (
                       <div className="mt-4">
-                        <h4 className="text-sm font-medium text-gray-700 mb-2">उत्पाद छवियाँ:</h4>
-                        <div className="flex flex-wrap gap-2">
-                          {editingProduct.imageUrls.map((url, index) => (
-                            <div key={index} className="relative">
-                              <img src={url} alt={`Preview ${index}`} className="h-20 w-20 object-cover rounded-md" />
-                              <button
-                                onClick={() => removeEditingImage(index)}
-                                className="absolute top-0 right-0 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
+                        <span className="text-xs font-bold text-gray-600 block mb-2">अपलोड की गई छवियाँ:</span>
+                        <div className="flex flex-wrap gap-3">
+                          {(editingProduct ? editingProduct.imageUrls : newProduct.imageUrls).map((url, idx) => (
+                            <div key={idx} className="relative group rounded-xl overflow-hidden border border-gray-200 shadow-sm w-20 h-20 bg-gray-50">
+                              <img src={url} alt={`Preview ${idx}`} className="w-full h-full object-cover" />
+                              <button 
+                                type="button"
+                                onClick={() => {
+                                  if (editingProduct) {
+                                    const updated = editingProduct.imageUrls.filter((_, i) => i !== idx);
+                                    setEditingProduct({ ...editingProduct, imageUrls: updated });
+                                  } else {
+                                    const updated = newProduct.imageUrls.filter((_, i) => i !== idx);
+                                    setNewProduct({ ...newProduct, imageUrls: updated });
+                                  }
+                                }}
+                                className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 shadow hover:bg-red-700 transition"
                               >
-                                ×
+                                <FiX size={12} />
                               </button>
                             </div>
                           ))}
@@ -475,213 +773,442 @@ const AdminPanel = () => {
                     )}
                   </div>
 
-                  <div className="flex space-x-4 md:col-span-2">
-                    <label className="flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={editingProduct.isBestSeller}
-                        onChange={(e) => setEditingProduct({ ...editingProduct, isBestSeller: e.target.checked })}
-                        className="h-4 w-4 text-[#ff6a00] rounded"
-                      />
-                      <span className="ml-2 text-gray-700">बेस्ट सेलर</span>
-                    </label>
-                    <label className="flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={editingProduct.isNewArrival}
-                        onChange={(e) => setEditingProduct({ ...editingProduct, isNewArrival: e.target.checked })}
-                        className="h-4 w-4 text-[#ff6a00] rounded"
-                      />
-                      <span className="ml-2 text-gray-700">न्यू अराइवल</span>
-                    </label>
-                  </div>
                 </div>
-                <div className="mt-4 flex space-x-2">
-                  <button
-                    className="bg-green-600 text-white py-2 px-4 rounded-md"
-                    onClick={updateProduct}
-                    disabled={!editingProduct.category || editingProduct.imageUrls.length === 0}
-                  >
-                    अपडेट करें
-                  </button>
-                  <button
-                    className="bg-gray-500 text-white py-2 px-4 rounded-md"
-                    onClick={() => setEditingProduct(null)}
-                  >
-                    रद्द करें
-                  </button>
+
+                {/* Form Action Buttons */}
+                <div className="flex gap-4">
+                  {editingProduct ? (
+                    <>
+                      <button 
+                        onClick={updateProduct}
+                        disabled={uploading}
+                        className="bg-[#118C4F] hover:bg-[#0E7743] text-white font-extrabold text-sm px-6 py-3 rounded-xl transition shadow"
+                      >
+                        अपडेट सहेजें (Save Changes)
+                      </button>
+                      <button 
+                        onClick={() => setEditingProduct(null)}
+                        className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-extrabold text-sm px-6 py-3 rounded-xl transition"
+                      >
+                        रद्द करें
+                      </button>
+                    </>
+                  ) : (
+                    <button 
+                      onClick={addProduct}
+                      disabled={uploading}
+                      className="bg-[#FF5A00] hover:bg-[#FF7043] text-white font-extrabold text-sm px-8 py-3 rounded-xl transition shadow shadow-orange-500/20"
+                    >
+                      + उत्पाद जोड़ें (Add Product)
+                    </button>
+                  )}
                 </div>
               </div>
-            )}
 
-            <h2 className="text-xl font-semibold mt-8 mb-4">उत्पाद सूची ({filteredProducts.length})</h2>
-            <div className="overflow-x-auto">
-              <table className="min-w-full bg-white">
-                <thead>
-                  <tr className="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
-                    <th className="py-3 px-6 text-left">श्रेणी</th>
-                    <th className="py-3 px-6 text-left">विवरण</th>
-                    <th className="py-3 px-6 text-left">छवियाँ</th>
-                    <th className="py-3 px-6 text-left">फीचर्ड</th>
-                    <th className="py-3 px-6 text-center">क्रियाएं</th>
-                  </tr>
-                </thead>
-                <tbody className="text-gray-600 text-sm">
-                  {filteredProducts.map((product) => (
-                    <tr key={product.id} className="border-b border-gray-200 hover:bg-gray-50">
-                      <td className="py-3 px-6 text-left">{product.category}</td>
-                      <td className="py-3 px-6 text-left">{product.description}</td>
-                      <td className="py-3 px-6 text-left">
-                        {product.imageUrls && product.imageUrls.length > 0 && (
-                          <div className="flex gap-1">
-                            {product.imageUrls.slice(0, 3).map((url, index) => (
-                              <img
-                                key={index}
-                                src={url}
-                                alt={`Product ${index}`}
-                                className="h-10 w-10 object-cover rounded"
-                              />
-                            ))}
-                            {product.imageUrls.length > 3 && (
-                              <span className="text-xs bg-gray-200 rounded-full h-10 w-10 flex items-center justify-center">
-                                +{product.imageUrls.length - 3}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-6 text-left">
-                        {product.isBestSeller && <span className="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded">बेस्ट सेलर</span>}
-                        {product.isNewArrival && <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded ml-1">न्यू</span>}
-                      </td>
-                      <td className="py-3 px-6 text-center">
-                        <button
-                          className="bg-blue-500 text-white py-1 px-3 rounded-md mr-2"
-                          onClick={() => editProduct(product)}
+              {/* Product List Header, Search & Filter Controls */}
+              <div className="bg-white rounded-3xl p-6 border border-gray-200/90 shadow-xs">
+                
+                <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+                  <div>
+                    <h3 className="text-xl font-black text-[#0A2D62]">
+                      उत्पाद सूची ({filteredProducts.length})
+                    </h3>
+                    <p className="text-xs text-gray-500 font-medium">सभी लाइव उत्पादों का प्रबंधन करें</p>
+                  </div>
+
+                  {/* Search and Category Select */}
+                  <div className="flex flex-wrap gap-3 w-full md:w-auto">
+                    {/* Search Bar */}
+                    <div className="relative flex-1 md:w-64">
+                      <input 
+                        type="text"
+                        placeholder="उत्पाद खोजें..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl pl-9 pr-4 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF5A00]"
+                      />
+                      <FiSearch className="absolute left-3 top-2.5 text-gray-400" size={14} />
+                    </div>
+
+                    {/* Category Filter */}
+                    <select
+                      value={selectedCategory}
+                      onChange={(e) => setSelectedCategory(e.target.value)}
+                      className="bg-[#FAFAFA] border border-gray-200 rounded-xl px-3 py-2 text-xs font-extrabold text-[#0A2D62] cursor-pointer"
+                    >
+                      <option value="all">सभी श्रेणियां ({products.length})</option>
+                      {categories.map((cat, idx) => (
+                        <option key={idx} value={cat}>{cat}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Products Table */}
+                {filteredProducts.length > 0 ? (
+                  <div className="overflow-x-auto rounded-2xl border border-gray-100">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-[#F8FAFC] border-b border-gray-200 text-xs font-black text-gray-500 uppercase tracking-wider">
+                          <th className="p-4">उत्पाद</th>
+                          <th className="p-4">श्रेणी</th>
+                          <th className="p-4">कीमत</th>
+                          <th className="p-4">स्टेटस (Flags)</th>
+                          <th className="p-4 text-right">क्रियाएं</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 text-xs font-semibold text-gray-700">
+                        {filteredProducts.map((prod) => {
+                          const mainImg = prod.imageUrls && prod.imageUrls.length > 0 ? prod.imageUrls[0] : (prod.image || "/placeholder-image.jpg");
+                          
+                          return (
+                            <tr key={prod.id} className="hover:bg-orange-50/30 transition">
+                              <td className="p-4 flex items-center gap-3">
+                                <img 
+                                  src={mainImg} 
+                                  alt={prod.name || "Product"} 
+                                  className="w-12 h-12 object-cover rounded-xl border border-gray-200 shrink-0"
+                                />
+                                <div>
+                                  <span className="font-extrabold text-sm text-[#0A2D62] block line-clamp-1">{prod.name || "बिना नाम का उत्पाद"}</span>
+                                  <span className="text-[11px] text-gray-500 block line-clamp-1">{prod.description || "कोई विवरण नहीं"}</span>
+                                </div>
+                              </td>
+
+                              <td className="p-4">
+                                <span className="bg-gray-100 text-gray-800 text-[11px] font-bold px-2.5 py-1 rounded-md">
+                                  {prod.category || "सामान्य"}
+                                </span>
+                              </td>
+
+                              <td className="p-4 font-black text-[#FF3D00]">
+                                {prod.price ? `₹${prod.price} / ${prod.unit || 'पीस'}` : 'मूल्य उपलब्ध नहीं'}
+                              </td>
+
+                              <td className="p-4">
+                                <div className="flex flex-wrap gap-1.5">
+                                  <button
+                                    onClick={() => toggleProductFlag(prod, 'isBestSeller')}
+                                    className={`px-2 py-0.5 rounded text-[10px] font-bold border transition ${
+                                      prod.isBestSeller 
+                                        ? "bg-amber-100 text-amber-800 border-amber-300" 
+                                        : "bg-gray-50 text-gray-400 border-gray-200"
+                                    }`}
+                                  >
+                                    ★ बेस्ट सेलर
+                                  </button>
+
+                                  <button
+                                    onClick={() => toggleProductFlag(prod, 'isNewArrival')}
+                                    className={`px-2 py-0.5 rounded text-[10px] font-bold border transition ${
+                                      prod.isNewArrival 
+                                        ? "bg-green-100 text-green-800 border-green-300" 
+                                        : "bg-gray-50 text-gray-400 border-gray-200"
+                                    }`}
+                                  >
+                                    ⚡ नया
+                                  </button>
+                                </div>
+                              </td>
+
+                              <td className="p-4 text-right">
+                                <div className="flex justify-end gap-2">
+                                  <button
+                                    onClick={() => {
+                                      setEditingProduct(prod);
+                                      window.scrollTo({ top: 300, behavior: 'smooth' });
+                                    }}
+                                    className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg transition"
+                                    title="संपादित करें"
+                                  >
+                                    <FiEdit size={15} />
+                                  </button>
+
+                                  <button
+                                    onClick={() => setDeleteConfirm({ show: true, id: prod.id, type: 'product' })}
+                                    className="p-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg transition"
+                                    title="हटाएं"
+                                  >
+                                    <FiTrash2 size={15} />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="text-center py-12 bg-gray-50 rounded-2xl">
+                    <p className="text-gray-500 font-bold text-sm">कोई उत्पाद नहीं मिला।</p>
+                    <p className="text-gray-400 text-xs mt-1">दूसरा कीवर्ड या श्रेणी चुनकर देखें।</p>
+                  </div>
+                )}
+
+              </div>
+
+            </div>
+          )}
+
+          {/* TAB 3: BLOGS MANAGEMENT */}
+          {activeTab === 'blogs' && (
+            <div className="space-y-8">
+              
+              {/* Blog Form */}
+              <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/90 shadow-sm relative">
+                <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
+                  <h2 className="text-xl sm:text-2xl font-black text-[#0A2D62] flex items-center gap-2">
+                    {editingBlog ? <FiEdit className="text-[#FF5A00]" /> : <FiPlus className="text-[#FF5A00]" />}
+                    <span>{editingBlog ? 'ब्लॉग संपादित करें' : 'नया ब्लॉग लिखें (Write Blog)'}</span>
+                  </h2>
+
+                  {editingBlog && (
+                    <button 
+                      onClick={() => setEditingBlog(null)}
+                      className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-3 py-1.5 rounded-lg transition"
+                    >
+                      रद्द करें
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                  
+                  {/* Title */}
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">
+                      ब्लॉग शीर्षक (Blog Title) <span className="text-[#FF5A00]">*</span>
+                    </label>
+                    <input 
+                      type="text"
+                      placeholder="उदाहरण: चुनाव प्रचार सामग्री क्यों जरूरी है?"
+                      value={editingBlog ? editingBlog.title : newBlog.title}
+                      onChange={(e) => {
+                        if (editingBlog) {
+                          setEditingBlog({ ...editingBlog, title: e.target.value });
+                        } else {
+                          setNewBlog({ ...newBlog, title: e.target.value });
+                        }
+                      }}
+                      className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#FF5A00] transition"
+                    />
+                  </div>
+
+                  {/* Author */}
+                  <div>
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">लेखक (Author)</label>
+                    <input 
+                      type="text"
+                      value={editingBlog ? editingBlog.author : newBlog.author}
+                      onChange={(e) => {
+                        if (editingBlog) {
+                          setEditingBlog({ ...editingBlog, author: e.target.value });
+                        } else {
+                          setNewBlog({ ...newBlog, author: e.target.value });
+                        }
+                      }}
+                      className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold"
+                    />
+                  </div>
+
+                  {/* Category */}
+                  <div>
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">श्रेणी</label>
+                    <input 
+                      type="text"
+                      value={editingBlog ? editingBlog.category : newBlog.category}
+                      onChange={(e) => {
+                        if (editingBlog) {
+                          setEditingBlog({ ...editingBlog, category: e.target.value });
+                        } else {
+                          setNewBlog({ ...newBlog, category: e.target.value });
+                        }
+                      }}
+                      className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold"
+                    />
+                  </div>
+
+                  {/* Image Upload */}
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">ब्लॉग कवर इमेज</label>
+                    <div className="flex items-center gap-4">
+                      <input 
+                        type="file" 
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const files = e.target.files;
+                          if (files && files.length > 0) {
+                            const urls = await handleImageUpload(files);
+                            if (urls.length > 0) {
+                              if (editingBlog) {
+                                setEditingBlog({ ...editingBlog, image: urls[0] });
+                              } else {
+                                setNewBlog({ ...newBlog, image: urls[0] });
+                              }
+                            }
+                          }
+                        }}
+                        className="text-xs bg-gray-50 border border-gray-200 rounded-xl p-2 flex-1"
+                      />
+                      {((editingBlog ? editingBlog.image : newBlog.image)) && (
+                        <img src={editingBlog ? editingBlog.image : newBlog.image} alt="Blog preview" className="w-12 h-12 object-cover rounded-xl border" />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">संक्षिप्त विवरण (Short Description)</label>
+                    <input 
+                      type="text"
+                      placeholder="संक्षिप्त विवरण..."
+                      value={editingBlog ? editingBlog.description || '' : newBlog.description}
+                      onChange={(e) => {
+                        if (editingBlog) {
+                          setEditingBlog({ ...editingBlog, description: e.target.value });
+                        } else {
+                          setNewBlog({ ...newBlog, description: e.target.value });
+                        }
+                      }}
+                      className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold"
+                    />
+                  </div>
+
+                  {/* Content */}
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">
+                      मुख्य लेख (Full Content) <span className="text-[#FF5A00]">*</span>
+                    </label>
+                    <textarea 
+                      rows={6}
+                      placeholder="यहाँ अपना ब्लॉग लेख विस्तार से लिखें..."
+                      value={editingBlog ? editingBlog.content : newBlog.content}
+                      onChange={(e) => {
+                        if (editingBlog) {
+                          setEditingBlog({ ...editingBlog, content: e.target.value });
+                        } else {
+                          setNewBlog({ ...newBlog, content: e.target.value });
+                        }
+                      }}
+                      className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:border-[#FF5A00]"
+                    />
+                  </div>
+
+                </div>
+
+                <div className="flex gap-4">
+                  {editingBlog ? (
+                    <>
+                      <button 
+                        onClick={updateBlog}
+                        className="bg-[#118C4F] hover:bg-[#0E7743] text-white font-extrabold text-sm px-6 py-3 rounded-xl transition shadow"
+                      >
+                        ब्लॉग अपडेट करें
+                      </button>
+                      <button 
+                        onClick={() => setEditingBlog(null)}
+                        className="bg-gray-200 text-gray-800 font-extrabold text-sm px-6 py-3 rounded-xl transition"
+                      >
+                        रद्द करें
+                      </button>
+                    </>
+                  ) : (
+                    <button 
+                      onClick={addBlog}
+                      className="bg-[#FF5A00] hover:bg-[#FF7043] text-white font-extrabold text-sm px-8 py-3 rounded-xl transition shadow"
+                    >
+                      + ब्लॉग प्रकाशित करें (Publish Blog)
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Blogs List */}
+              <div className="bg-white rounded-3xl p-6 border border-gray-200/90 shadow-xs">
+                <h3 className="text-xl font-black text-[#0A2D62] mb-6">प्रकाशित ब्लॉग्स ({blogs.length})</h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {blogs.map((b) => (
+                    <div key={b.id} className="border border-gray-200/80 rounded-2xl p-4 bg-[#FAFAFA] flex gap-4 justify-between items-start">
+                      <div className="flex gap-3">
+                        <img 
+                          src={b.image || "/images/blog_card_1.jpg"} 
+                          alt={b.title} 
+                          className="w-20 h-20 object-cover rounded-xl border border-gray-200 shrink-0" 
+                        />
+                        <div>
+                          <span className="text-[10px] font-extrabold bg-orange-100 text-[#FF5A00] px-2 py-0.5 rounded">{b.category || "चुनाव"}</span>
+                          <h4 className="font-black text-sm text-[#0A2D62] mt-1 line-clamp-1">{b.title}</h4>
+                          <span className="text-xs text-gray-400 block mt-1">{b.date || 'हाल ही में'} • {b.author || 'लेखक'}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-1 shrink-0">
+                        <button 
+                          onClick={() => {
+                            setEditingBlog(b);
+                            window.scrollTo({ top: 300, behavior: 'smooth' });
+                          }}
+                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                          title="संपादित करें"
                         >
-                          संपादित
+                          <FiEdit size={16} />
                         </button>
-                        <button
-                          className="bg-red-500 text-white py-1 px-3 rounded-md"
-                          onClick={() => deleteProduct(product.id)}
+                        <button 
+                          onClick={() => setDeleteConfirm({ show: true, id: b.id, type: 'blog' })}
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
+                          title="हटाएं"
                         >
-                          हटाएं
+                          <FiTrash2 size={16} />
                         </button>
-                      </td>
-                    </tr>
+                      </div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* Category Filter */}
-        {activeTab === 'products' && (
-          <div className="mb-4">
-            <label htmlFor="categoryFilter" className="block text-sm font-medium text-gray-700 mb-1">
-              श्रेणी के अनुसार फ़िल्टर करें:
-            </label>
-            <select
-              id="categoryFilter"
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full md:w-1/3 p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value="all">सभी श्रेणियाँ</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        {/* Blogs Tab */}
-        {activeTab === 'blogs' && (
-          <div className="p-6">
-            <h2 className="text-xl font-semibold mb-4">ब्लॉग जोड़ें</h2>
-            <div className="mb-4">
-              <input
-                type="text"
-                placeholder="ब्लॉग शीर्षक"
-                className="w-full p-3 border rounded-md mb-3"
-                value={newBlog.title}
-                onChange={(e) => setNewBlog({ ...newBlog, title: e.target.value })}
-              />
-              <textarea
-                placeholder="ब्लॉग सामग्री"
-                className="w-full p-3 border rounded-md h-32"
-                value={newBlog.content}
-                onChange={(e) => setNewBlog({ ...newBlog, content: e.target.value })}
-              ></textarea>
-            </div>
-            <button
-              className="bg-[#ff6a00] text-white py-2 px-6 rounded-md hover:bg-[#ff2d00] transition"
-              onClick={addBlog}
-            >
-              ब्लॉग जोड़ें
-            </button>
-
-            {editingBlog && (
-              <div className="mt-8 p-4 border rounded-lg bg-yellow-50">
-                <h3 className="text-lg font-semibold mb-3">ब्लॉग संपादित करें</h3>
-                <input
-                  type="text"
-                  className="w-full p-2 border rounded-md mb-3"
-                  value={editingBlog.title}
-                  onChange={(e) => setEditingBlog({ ...editingBlog, title: e.target.value })}
-                />
-                <textarea
-                  className="w-full p-2 border rounded-md h-32 mb-3"
-                  value={editingBlog.content}
-                  onChange={(e) => setEditingBlog({ ...editingBlog, content: e.target.value })}
-                ></textarea>
-                <div className="flex space-x-2">
-                  <button
-                    className="bg-green-600 text-white py-2 px-4 rounded-md"
-                    onClick={updateBlog}
-                  >
-                    अपडेट करें
-                  </button>
-                  <button
-                    className="bg-gray-500 text-white py-2 px-4 rounded-md"
-                    onClick={() => setEditingBlog(null)}
-                  >
-                    रद्द करें
-                  </button>
                 </div>
               </div>
-            )}
 
-            <h2 className="text-xl font-semibold mt-8 mb-4">ब्लॉग सूची ({blogs.length})</h2>
-            <div className="space-y-4">
-              {blogs.map((blog) => (
-                <div key={blog.id} className="border rounded-lg p-4">
-                  <h3 className="text-lg font-semibold">{blog.title}</h3>
-                  <p className="text-gray-600 text-sm mt-1">{blog.date}</p>
-                  <p className="mt-2 text-gray-700">{blog.content.substring(0, 100)}...</p>
-                  <div className="mt-3">
-                    <button
-                      className="bg-blue-500 text-white py-1 px-3 rounded-md mr-2"
-                      onClick={() => editBlog(blog)}
-                    >
-                      संपादित
-                    </button>
-                    <button
-                      className="bg-red-500 text-white py-1 px-3 rounded-md"
-                      onClick={() => deleteBlog(blog.id)}
-                    >
-                      हटाएं
-                    </button>
-                  </div>
-                </div>
-              ))}
+            </div>
+          )}
+
+        </div>
+
+        {/* Delete Confirmation Modal */}
+        {deleteConfirm.show && (
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+            <div className="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border border-gray-100">
+              <div className="w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
+                <FiTrash2 size={24} />
+              </div>
+              <h3 className="text-lg font-black text-gray-900 mb-2">क्या आप निश्चित हैं?</h3>
+              <p className="text-xs text-gray-500 font-semibold mb-6">
+                यह कार्य वापस नहीं लिया जा सकता। क्या आप इस {deleteConfirm.type === 'product' ? 'उत्पाद' : 'ब्लॉग'} को स्थायी रूप से हटाना चाहते हैं?
+              </p>
+              <div className="flex gap-3">
+                <button 
+                  onClick={() => {
+                    if (deleteConfirm.type === 'product') {
+                      deleteProduct(deleteConfirm.id);
+                    } else {
+                      deleteBlog(deleteConfirm.id);
+                    }
+                  }}
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs py-3 rounded-xl transition"
+                >
+                  हाँ, बताएं
+                </button>
+                <button 
+                  onClick={() => setDeleteConfirm({ show: false, id: null, type: null })}
+                  className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold text-xs py-3 rounded-xl transition"
+                >
+                  रद्द करें
+                </button>
+              </div>
             </div>
           </div>
         )}
+
       </div>
-    </div>
     </>
   );
 };
