@@ -14,6 +14,7 @@ const AdminPanel = () => {
   const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedProductCategory, setSelectedProductCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   
   const [blogs, setBlogs] = useState([]);
@@ -30,6 +31,7 @@ const AdminPanel = () => {
     price: '',
     unit: 'पीस',
     category: '',
+    product_category: '',
     description: '',
     isBestSeller: false,
     isNewArrival: true,
@@ -57,7 +59,7 @@ const AdminPanel = () => {
   const [successMessage, setSuccessMessage] = useState(null);
   const [progress, setProgress] = useState(0);
 
-  // Categories list
+  // Party Categories list
   const categories = [
     "बीजेपी",
     "कांग्रेस",
@@ -77,6 +79,20 @@ const AdminPanel = () => {
     "अन्य"
   ];
 
+  // Product Item Categories (product_category) list for navbar & items division
+  const productCategories = [
+    "झंडा",
+    "बैनर",
+    "पोस्टर",
+    "स्टिकर",
+    "टोपी",
+    "टी-शर्ट",
+    "बैज",
+    "कस्टम प्रिंटिंग",
+    "कॉम्बो पैक",
+    "अन्य"
+  ];
+
   // Show Toast
   const showToast = (msg, isError = false) => {
     if (isError) {
@@ -85,6 +101,30 @@ const AdminPanel = () => {
     } else {
       setSuccessMessage(msg);
       setTimeout(() => setSuccessMessage(null), 4000);
+    }
+  };
+
+  // Auto assign product_category to existing products in Firestore for testing
+  const autoAssignProductCategories = async () => {
+    try {
+      let updatedCount = 0;
+      const assignableCats = productCategories.filter(c => c !== "अन्य");
+      for (let i = 0; i < products.length; i++) {
+        const prod = products[i];
+        if (!prod.product_category) {
+          const assignedCategory = assignableCats[i % assignableCats.length];
+          const productRef = doc(db, 'products', prod.id);
+          await updateDoc(productRef, { product_category: assignedCategory });
+          updatedCount++;
+        }
+      }
+      if (updatedCount > 0) {
+        showToast(`${updatedCount} उत्पादों में 'उत्पाद श्रेणी' (product_category) अपडेट की गई!`);
+      } else {
+        showToast("सभी उत्पादों में पहले से उत्पाद श्रेणी उपलब्ध है!");
+      }
+    } catch (err) {
+      showToast(`ऑटो-असाइन त्रुटि: ${err.message}`, true);
     }
   };
 
@@ -118,7 +158,7 @@ const AdminPanel = () => {
     return () => unsubscribe();
   }, []);
 
-  // Filter products by Search & Category
+  // Filter products by Search, Category & Product Category
   useEffect(() => {
     let result = [...products];
 
@@ -126,17 +166,22 @@ const AdminPanel = () => {
       result = result.filter(p => p.category === selectedCategory);
     }
 
+    if (selectedProductCategory !== 'all') {
+      result = result.filter(p => p.product_category === selectedProductCategory);
+    }
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       result = result.filter(p => 
         (p.name && p.name.toLowerCase().includes(q)) ||
         (p.category && p.category.toLowerCase().includes(q)) ||
+        (p.product_category && p.product_category.toLowerCase().includes(q)) ||
         (p.description && p.description.toLowerCase().includes(q))
       );
     }
 
     setFilteredProducts(result);
-  }, [selectedCategory, searchQuery, products]);
+  }, [selectedCategory, selectedProductCategory, searchQuery, products]);
 
   // Cloudinary Image Upload (Multiple)
   const handleImageUpload = async (files) => {
@@ -550,7 +595,7 @@ const AdminPanel = () => {
                 </div>
 
                 {/* Form Fields */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
                   
                   {/* Name */}
                   <div>
@@ -572,7 +617,7 @@ const AdminPanel = () => {
                     />
                   </div>
 
-                  {/* Category */}
+                  {/* Category (Party / Main Category) */}
                   <div>
                     <label className="block text-xs font-black text-[#0A2D62] mb-1.5">
                       श्रेणी (Category) <span className="text-[#FF5A00]">*</span>
@@ -588,9 +633,32 @@ const AdminPanel = () => {
                       }}
                       className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#FF5A00] focus:bg-white transition cursor-pointer"
                     >
-                      <option value="">श्रेणी चुनें</option>
+                      <option value="">पार्टी श्रेणी चुनें</option>
                       {categories.map((cat, idx) => (
                         <option key={idx} value={cat}>{cat}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Product Category (product_category - Flag, Cap, Tshirt etc.) */}
+                  <div>
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">
+                      उत्पाद श्रेणी (Product Category) <span className="text-[#FF5A00]">*</span>
+                    </label>
+                    <select
+                      value={editingProduct ? (editingProduct.product_category || '') : newProduct.product_category}
+                      onChange={(e) => {
+                        if (editingProduct) {
+                          setEditingProduct({ ...editingProduct, product_category: e.target.value });
+                        } else {
+                          setNewProduct({ ...newProduct, product_category: e.target.value });
+                        }
+                      }}
+                      className="w-full bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#FF5A00] focus:bg-white transition cursor-pointer"
+                    >
+                      <option value="">सामग्री श्रेणी चुनें (जैसे झंडा, टोपी...)</option>
+                      {productCategories.map((pCat, idx) => (
+                        <option key={idx} value={pCat}>{pCat}</option>
                       ))}
                     </select>
                   </div>
@@ -816,10 +884,19 @@ const AdminPanel = () => {
                     <p className="text-xs text-gray-500 font-medium">सभी लाइव उत्पादों का प्रबंधन करें</p>
                   </div>
 
-                  {/* Search and Category Select */}
-                  <div className="flex flex-wrap gap-3 w-full md:w-auto">
+                  {/* Search, Category Select, Product Category Select and Auto-assign button */}
+                  <div className="flex flex-wrap gap-3 w-full md:w-auto items-center">
+                    
+                    <button 
+                      onClick={autoAssignProductCategories}
+                      className="bg-[#0A2D62] hover:bg-[#164082] text-white text-xs font-bold px-3 py-2 rounded-xl transition shadow flex items-center gap-1.5"
+                      title="टेस्टिंग हेतु मौजूदा उत्पादों में उत्पाद श्रेणी ऑटो-असाइन करें"
+                    >
+                      <span>⚡ ऑटो-असाइन श्रेणी</span>
+                    </button>
+
                     {/* Search Bar */}
-                    <div className="relative flex-1 md:w-64">
+                    <div className="relative flex-1 md:w-48">
                       <input 
                         type="text"
                         placeholder="उत्पाद खोजें..."
@@ -830,15 +907,27 @@ const AdminPanel = () => {
                       <FiSearch className="absolute left-3 top-2.5 text-gray-400" size={14} />
                     </div>
 
-                    {/* Category Filter */}
+                    {/* Party Category Filter */}
                     <select
                       value={selectedCategory}
                       onChange={(e) => setSelectedCategory(e.target.value)}
                       className="bg-[#FAFAFA] border border-gray-200 rounded-xl px-3 py-2 text-xs font-extrabold text-[#0A2D62] cursor-pointer"
                     >
-                      <option value="all">सभी श्रेणियां ({products.length})</option>
+                      <option value="all">पार्टी श्रेणी: सभी ({products.length})</option>
                       {categories.map((cat, idx) => (
                         <option key={idx} value={cat}>{cat}</option>
+                      ))}
+                    </select>
+
+                    {/* Product Category Filter */}
+                    <select
+                      value={selectedProductCategory}
+                      onChange={(e) => setSelectedProductCategory(e.target.value)}
+                      className="bg-[#FAFAFA] border border-gray-200 rounded-xl px-3 py-2 text-xs font-extrabold text-[#FF5A00] border-orange-200 cursor-pointer"
+                    >
+                      <option value="all">उत्पाद श्रेणी: सभी</option>
+                      {productCategories.map((pCat, idx) => (
+                        <option key={idx} value={pCat}>{pCat}</option>
                       ))}
                     </select>
                   </div>
@@ -851,7 +940,8 @@ const AdminPanel = () => {
                       <thead>
                         <tr className="bg-[#F8FAFC] border-b border-gray-200 text-xs font-black text-gray-500 uppercase tracking-wider">
                           <th className="p-4">उत्पाद</th>
-                          <th className="p-4">श्रेणी</th>
+                          <th className="p-4">पार्टी श्रेणी</th>
+                          <th className="p-4">उत्पाद श्रेणी</th>
                           <th className="p-4">कीमत</th>
                           <th className="p-4">स्टेटस (Flags)</th>
                           <th className="p-4 text-right">क्रियाएं</th>
@@ -878,6 +968,12 @@ const AdminPanel = () => {
                               <td className="p-4">
                                 <span className="bg-gray-100 text-gray-800 text-[11px] font-bold px-2.5 py-1 rounded-md">
                                   {prod.category || "सामान्य"}
+                                </span>
+                              </td>
+
+                              <td className="p-4">
+                                <span className="bg-orange-100 text-[#FF5A00] text-[11px] font-bold px-2.5 py-1 rounded-md border border-orange-200">
+                                  {prod.product_category || "अनिर्दिष्ट"}
                                 </span>
                               </td>
 

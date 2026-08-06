@@ -80,13 +80,13 @@ export default function ElectionNavbar() {
   const categories = [
     { title: "झंडे (Flags)", slug: "झंडा" },
     { title: "बैनर (Banners)", slug: "बैनर" },
-    { title: "पोस्टर (Posters)", slug: "बैनर" },
-    { title: "स्टिकर (Stickers)", slug: "अन्य" },
+    { title: "पोस्टर (Posters)", slug: "पोस्टर" },
+    { title: "स्टिकर (Stickers)", slug: "स्टिकर" },
     { title: "चुनावी टोपी (Caps)", slug: "टोपी" },
-    { title: "टी-शर्ट (T-Shirts)", slug: "अन्य" },
-    { title: "बैज और बिल्ले (Badges)", slug: "अन्य" },
-    { title: "कस्टम प्रिंटिंग (Printing)", slug: "अन्य" },
-    { title: "कॉम्बो पैक (Combo Packs)", slug: "अन्य" },
+    { title: "टी-शर्ट (T-Shirts)", slug: "टी-शर्ट" },
+    { title: "बैज और बिल्ले (Badges)", slug: "बैज" },
+    { title: "कस्टम प्रिंटिंग (Printing)", slug: "कस्टम प्रिंटिंग" },
+    { title: "कॉम्बो पैक (Combo Packs)", slug: "कॉम्बो पैक" },
   ];
 
   return (

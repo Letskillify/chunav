@@ -7,7 +7,7 @@ import ProductPopup from "../Component/ProductPopup";
 import SEO from "../Component/SEO";
 
 
-// ✅ Mapping UI name -> Firebase name
+// ✅ Mapping UI name -> Firebase party category name
 const categoryMap = {
     "बीजेपी": "बीजेपी",
     "कांग्रेस-पार्टी": "कांग्रेस",
@@ -22,6 +22,22 @@ const categoryMap = {
     "शिवसेना UBT": "शिवसेना UBT",
     "महाराष्ट्र": "महाराष्ट्र",
     "अन्य": "अन्य",
+};
+
+// ✅ Product item category aliases map
+const productCategoryAliases = {
+    "झंडा": ["झंडा", "flags", "flag", "झंडे"],
+    "बैनर": ["बैनर", "banners", "banner"],
+    "पोस्टर": ["पोस्टर", "posters", "poster"],
+    "स्टिकर": ["स्टिकर", "stickers", "sticker"],
+    "टोपी": ["टोपी", "caps", "cap"],
+    "टी-शर्ट": ["टी-शर्ट", "t-shirt", "tshirt", "tshirts"],
+    "बैज": ["बैज", "badges", "badge", "बिल्ले"],
+    "कस्टम प्रिंटिंग": ["कस्टम प्रिंटिंग", "custom-printing", "printing"],
+    "कॉम्बो पैक": ["कॉम्बो पैक", "combo-packs", "combos", "combo"],
+    "flags-caps": ["झंडा", "टोपी", "टी-शर्ट"],
+    "banners-posters": ["बैनर", "पोस्टर"],
+    "stickers-badges": ["स्टिकर", "बैज"]
 };
 
 const AllCategories = () => {
@@ -85,15 +101,41 @@ const AllCategories = () => {
         return () => unsub();
     }, []);
 
-    // ✅ Category ke hisaab se filter
+    // ✅ Category ke hisaab se filter (support both product_category and party category)
     useEffect(() => {
         if (!loading) {
             if (selectedCategory) {
-                const mappedCategory = categoryMap[selectedCategory] || selectedCategory;
+                const targetCategory = (categoryMap[selectedCategory] || selectedCategory).trim();
 
                 const filtered = allProducts.filter((product) => {
-                    if (!product.category) return false;
-                    return product.category.trim() === mappedCategory.trim();
+                    const pCategory = (product.category || "").trim();
+                    const pProductCat = (product.product_category || "").trim();
+                    const pName = (product.name || "").trim();
+                    const pDesc = (product.description || "").trim();
+
+                    // 1. Direct match on product_category
+                    if (pProductCat && (pProductCat === targetCategory || (productCategoryAliases[targetCategory] && productCategoryAliases[targetCategory].includes(pProductCat)))) {
+                        return true;
+                    }
+
+                    // 2. Direct match on party category
+                    if (pCategory && (pCategory === targetCategory || (categoryMap[selectedCategory] && pCategory === categoryMap[selectedCategory]))) {
+                        return true;
+                    }
+
+                    // 3. Aliases match on product_category or category
+                    if (productCategoryAliases[selectedCategory]) {
+                        if (productCategoryAliases[selectedCategory].includes(pProductCat) || productCategoryAliases[selectedCategory].includes(pCategory)) {
+                            return true;
+                        }
+                    }
+
+                    // 4. Fallback search match in product name or description
+                    if (pName.includes(targetCategory) || pDesc.includes(targetCategory)) {
+                        return true;
+                    }
+
+                    return false;
                 });
 
                 setFilteredProducts(filtered);
