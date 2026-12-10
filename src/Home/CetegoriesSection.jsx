@@ -1,5 +1,8 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { doc, onSnapshot } from "firebase/firestore";
+import { db } from "../Firebase";
+import OptimizedImage from "../Component/OptimizedImage";
 
 const parties = [
   { id: 1, name: "BJP", icon: "/images/BJP.png", slug: "बीजेपी" },
@@ -19,6 +22,20 @@ const parties = [
 
 const CategoriesSection = () => {
   const navigate = useNavigate();
+  const [categoryOverrides, setCategoryOverrides] = useState({});
+
+  useEffect(() => {
+    const unsub = onSnapshot(
+      doc(db, "site_media", "homepage"),
+      (snap) => {
+        if (snap.exists()) {
+          setCategoryOverrides(snap.data().categoryImages || {});
+        }
+      },
+      () => {}
+    );
+    return () => unsub();
+  }, []);
 
   const handlePartyClick = (slug) => {
     navigate(`/categories/${encodeURIComponent(slug)}`);
@@ -73,13 +90,14 @@ const CategoriesSection = () => {
             >
               {/* Circular Badge */}
               <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 rounded-full bg-white border-2 border-gray-100 p-0.5 shadow-[0_4px_12px_rgba(0,0,0,0.12)] group-hover:shadow-[0_6px_20px_rgba(230,81,0,0.3)] group-hover:scale-105 transition-all duration-300 overflow-hidden flex items-center justify-center">
-                <img 
-                  src={party.icon} 
+                <OptimizedImage 
+                  src={categoryOverrides[party.slug] || categoryOverrides[party.name] || party.icon} 
+                  variant="categoryIcon"
+                  width={200}
+                  height={200}
+                  fallbackSrc="/images/other_parties.svg"
                   alt={`${party.name} चुनाव प्रचार सामग्री - झंडे पोस्टर बैनर`} 
                   className="w-full h-full object-cover rounded-full"
-                  onError={(e) => {
-                    e.target.src = "/images/other_parties.svg";
-                  }}
                 />
               </div>
 

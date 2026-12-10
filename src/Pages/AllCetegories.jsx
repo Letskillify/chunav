@@ -5,6 +5,7 @@ import { useParams } from "react-router-dom";
 import { FiArrowRight } from "react-icons/fi";
 import ProductPopup from "../Component/ProductPopup";
 import SEO from "../Component/SEO";
+import OptimizedImage from "../Component/OptimizedImage";
 
 
 // ✅ Mapping UI name -> Firebase party category name
@@ -222,12 +223,16 @@ const AllCategories = () => {
                                     className="bg-white rounded-lg sm:rounded-xl shadow-sm sm:shadow-md overflow-hidden hover:shadow-md sm:hover:shadow-xl transition-shadow duration-300 border border-gray-100"
                                 >
                                     <div className="relative overflow-hidden">
-                                        <img
+                                        <OptimizedImage
                                             src={
                                                 product.imageUrls?.[0] ||
                                                 product.image ||
                                                 "/placeholder-image.jpg"
                                             }
+                                            variant="card"
+                                            width={450}
+                                            height={240}
+                                            fallbackSrc="/images/bestseller_bjp_flag.png"
                                             alt={`${product.name || "उत्पाद"} - चुनाव प्रचार सामग्री`}
                                             style={{ imageRendering: "-webkit-optimize-contrast" }}
                                             className="w-full h-48 sm:h-52 md:h-60 object-cover transition-transform duration-300 hover:scale-105 cursor-pointer contrast-[1.12] brightness-[1.08] saturate-[1.25]"

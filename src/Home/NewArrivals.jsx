@@ -4,6 +4,7 @@ import { collection, onSnapshot } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 import { FiChevronLeft, FiChevronRight, FiShoppingCart } from "react-icons/fi";
 import ProductPopup from "../Component/ProductPopup";
+import OptimizedImage from "../Component/OptimizedImage";
 
 const defaultArrivals = [
   {
@@ -160,13 +161,14 @@ const NewArrivals = () => {
                       {/* Pedestal Shadow Circle */}
                       <div className="w-36 h-36 rounded-full bg-white/80 shadow-inner absolute bottom-2 flex items-center justify-center"></div>
                       
-                      <img 
+                      <OptimizedImage 
                         src={imgSrc}
+                        variant="card"
+                        width={450}
+                        height={240}
+                        fallbackSrc="/images/bestseller_bjp_flag.png"
                         alt={`${p.name} - नया चुनाव प्रचार सामग्री उत्पाद`} 
                         className="w-full h-full object-contain relative z-10 filter drop-shadow-md group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          e.target.src = "/images/bestseller_bjp_flag.png";
-                        }}
                       />
                     </div>
 

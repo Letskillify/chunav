@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import OptimizedImage from "../Component/OptimizedImage";
 
 const bestSellerProducts = [
   {
@@ -90,8 +91,11 @@ const BestSeller = () => {
             >
               {/* Product Image */}
               <div className="w-full h-36 sm:h-40 md:h-44 flex items-center justify-center mb-2 overflow-hidden">
-                <img 
+                <OptimizedImage 
                   src={p.image} 
+                  variant="card"
+                  width={450}
+                  height={220}
                   alt={`${p.name} - चुनाव प्रचार सामग्री उत्पाद`} 
                   className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
                 />

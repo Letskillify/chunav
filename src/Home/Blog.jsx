@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import SEO from "../Component/SEO";
+import OptimizedImage from "../Component/OptimizedImage";
 import { FiCalendar, FiUser, FiFileText, FiImage, FiVolume2, FiBookOpen } from "react-icons/fi";
 
 export default function BlogList() {
@@ -159,13 +160,14 @@ export default function BlogList() {
                         {getBadgeIcon(blog.iconType)}
                       </span>
 
-                      <img
+                      <OptimizedImage
                         src={blog.image}
+                        variant="blogCard"
+                        width={500}
+                        height={260}
+                        fallbackSrc="/images/blog_card_1.jpg"
                         alt={`${blog.title} - चुनाव प्रचार ब्लॉग`}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        onError={(e) => {
-                          e.target.src = "https://images.unsplash.com/photo-1540910419892-4a36d2c3266c?q=80&w=600";
-                        }}
                       />
                     </div>
                   </div>

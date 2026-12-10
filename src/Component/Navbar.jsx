@@ -118,6 +118,9 @@ export default function ElectionNavbar() {
           <Link to="/" className="flex items-center gap-3 shrink-0">
             <img 
               src="/images/logo.jpg" 
+              width={48}
+              height={48}
+              decoding="async"
               alt="चुनाव प्रचार सामग्री लोगो - भारत में ऑनलाइन चुनावी समान" 
               className="w-12 h-12 object-contain rounded-xl shadow-md border border-gray-100"
             />

@@ -1,12 +1,49 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { FiTruck, FiCheckCircle, FiHeart, FiHeadphones } from "react-icons/fi";
+import { doc, onSnapshot } from "firebase/firestore";
+import { db } from "../Firebase";
+import OptimizedImage from "../Component/OptimizedImage";
 
 const Banner = () => {
+  const [heroMedia, setHeroMedia] = useState({
+    heroDesktopUrl: "",
+    heroMobileUrl: "",
+  });
+
+  useEffect(() => {
+    const unsub = onSnapshot(
+      doc(db, "site_media", "homepage"),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          setHeroMedia({
+            heroDesktopUrl: data.heroDesktopUrl || "",
+            heroMobileUrl: data.heroMobileUrl || "",
+          });
+        }
+      },
+      () => {}
+    );
+    return () => unsub();
+  }, []);
+
   return (
     <>
       {/* 📱 MOBILE VIEW BANNER (Visible on screens < 640px) */}
       <section className="block sm:hidden w-full bg-[#FAFAFA] pt-3 pb-6 px-3">
-        <div className="w-full max-w-[480px] mx-auto overflow-hidden rounded-2xl shadow-xl border border-blue-100 bg-gradient-to-b from-white via-[#F0F7FF] to-[#D8EEFF]">
+        <div className="w-full max-w-[480px] mx-auto overflow-hidden rounded-2xl shadow-xl border border-blue-100 bg-gradient-to-b from-white via-[#F0F7FF] to-[#D8EEFF] relative">
+          {heroMedia.heroMobileUrl && (
+            <OptimizedImage
+              src={heroMedia.heroMobileUrl}
+              variant="heroMobile"
+              width={480}
+              height={260}
+              priority="high"
+              alt="चुनाव प्रचार सामग्री बैनर"
+              className="w-full h-40 object-cover"
+            />
+          )}
+
           {/* Main Hero Content */}
           <div className="px-4 pt-6 pb-5 text-center">
             <h1 className="text-lg font-black text-[#1B1464] leading-relaxed">
@@ -36,7 +73,17 @@ const Banner = () => {
       </section>
 
       {/* 💻 DESKTOP VIEW BANNER (Visible on screens >= 640px) */}
-      <section className="hidden sm:flex w-full bg-[#FAFAFA] pt-4 sm:pt-6 md:pt-8 pb-8 sm:pb-12 px-3 sm:px-6 relative overflow-hidden sm:min-h-[540px] lg:min-h-[620px] flex-col justify-center" style={{"background": "url('/images/hero_banner_background.png') no-repeat center/cover"}}>
+      <section className="hidden sm:flex w-full bg-[#FAFAFA] pt-4 sm:pt-6 md:pt-8 pb-8 sm:pb-12 px-3 sm:px-6 relative overflow-hidden sm:min-h-[540px] lg:min-h-[620px] flex-col justify-center">
+        <OptimizedImage
+          src={heroMedia.heroDesktopUrl || "/images/hero_banner_background.png"}
+          variant="heroDesktop"
+          width={1600}
+          height={620}
+          priority="high"
+          fallbackSrc="/images/hero_banner_background.png"
+          alt="चुनाव प्रचार सामग्री मुख्य बैनर"
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
+        />
         
         {/* Main Banner Poster Box */}
         <div className="max-w-7xl mx-auto relative rounded-2xl sm:rounded-3xl overflow-hidden w-full flex items-center justify-center">

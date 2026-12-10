@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from 'firebase/firestore';
+import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '../Firebase';
-import axios from "axios";
 import SEO from '../Component/SEO';
+import MediaUploader from '../Component/MediaUploader';
+import OptimizedImage from '../Component/OptimizedImage';
+import OptimizedVideo from '../Component/OptimizedVideo';
 import { 
   FiPackage, FiFileText, FiPlus, FiEdit, FiTrash2, 
-  FiSearch, FiCheck, FiX, FiUploadCloud, FiStar, 
-  FiGrid, FiTrendingUp, FiExternalLink, FiRefreshCw, FiEye
+  FiSearch, FiX, FiStar, 
+  FiGrid, FiTrendingUp, FiExternalLink, FiImage
 } from 'react-icons/fi';
 
 const AdminPanel = () => {
@@ -35,10 +37,24 @@ const AdminPanel = () => {
     description: '',
     isBestSeller: false,
     isNewArrival: true,
-    imageUrls: []
+    imageUrls: [],
+    thumbnailUrls: [],
+    videoUrl: '',
+    videoPosterUrl: ''
   };
 
   const [newProduct, setNewProduct] = useState(initialProductState);
+
+  // Site Media State (Banners, Category overrides, Homepage Promotional Media)
+  const [siteMedia, setSiteMedia] = useState({
+    heroDesktopUrl: '',
+    heroMobileUrl: '',
+    promotionalImageUrl: '',
+    promotionalVideoUrl: '',
+    promotionalVideoPosterUrl: '',
+    categoryImages: {}
+  });
+  const [selectedMediaCategory, setSelectedMediaCategory] = useState('बीजेपी');
 
   // Initial Blog State
   const initialBlogState = {
@@ -54,10 +70,9 @@ const AdminPanel = () => {
 
   const [newBlog, setNewBlog] = useState(initialBlogState);
 
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
-  const [progress, setProgress] = useState(0);
+  const [savingMedia, setSavingMedia] = useState(false);
 
   // Party Categories list
   const categories = [
@@ -183,64 +198,31 @@ const AdminPanel = () => {
     setFilteredProducts(result);
   }, [selectedCategory, selectedProductCategory, searchQuery, products]);
 
-  // Cloudinary Image Upload (Multiple)
-  const handleImageUpload = async (files) => {
-    if (!files || files.length === 0) {
-      showToast("कृपया अपलोड करने के लिए छवि (Image) चुनें", true);
-      return [];
-    }
+  // Firebase Realtime Listener for Site Media (Banners, Categories, Promotional Media)
+  useEffect(() => {
+    const unsubscribe = onSnapshot(doc(db, 'site_media', 'homepage'), (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        setSiteMedia((prev) => ({
+          ...prev,
+          ...data,
+          categoryImages: data.categoryImages || {}
+        }));
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
-    setUploading(true);
-    setError(null);
-
+  // Save Site Media Config to Firestore
+  const saveSiteMedia = async (updatedMedia) => {
+    setSavingMedia(true);
     try {
-      const uploadPromises = Array.from(files).map((file) => {
-        return new Promise(async (resolve, reject) => {
-          if (!file.type.match("image.*")) {
-            reject("केवल इमेज फाइलें (JPG, PNG, WEBP) अपलोड कर सकते हैं");
-            return;
-          }
-
-          if (file.size > 10 * 1024 * 1024) {
-            reject("फाइल साइज़ 10MB से कम होना चाहिए");
-            return;
-          }
-
-          try {
-            const formData = new FormData();
-            formData.append("file", file);
-            formData.append("upload_preset", "Chunnav");
-
-            const response = await axios.post(
-              "https://api.cloudinary.com/v1_1/dp3nm0gjy/image/upload",
-              formData,
-              {
-                onUploadProgress: (progressEvent) => {
-                  const percentCompleted = Math.round(
-                    (progressEvent.loaded * 100) / progressEvent.total
-                  );
-                  setProgress(percentCompleted);
-                },
-              }
-            );
-
-            resolve(response.data.secure_url);
-          } catch (err) {
-            reject("अपलोड असफल रहा: " + err.message);
-          }
-        });
-      });
-
-      const uploadedUrls = await Promise.all(uploadPromises);
-      setUploading(false);
-      setProgress(100);
-      showToast(`${uploadedUrls.length} इमेज सफलतापूर्वक अपलोड हुई`);
-      return uploadedUrls;
+      await setDoc(doc(db, 'site_media', 'homepage'), updatedMedia, { merge: true });
+      showToast('मीडिया सेटिंग्स सफलतापूर्वक सहेजी गईं!');
     } catch (err) {
-      console.error("Error uploading images:", err);
-      showToast(err.toString(), true);
-      setUploading(false);
-      return [];
+      showToast(`मीडिया सहेजने में त्रुटि: ${err.message}`, true);
+    } finally {
+      setSavingMedia(false);
     }
   };
 
@@ -319,7 +301,7 @@ const AdminPanel = () => {
       await addDoc(collection(db, 'blogs'), {
         ...newBlog,
         tags: tagsArray,
-        date: new Date().toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' }),
+        date: new Date().toLocaleDateString('hi-IN', { day: 'numeric', month: 'long' }),
         createdAt: new Date()
       });
 
@@ -520,6 +502,16 @@ const AdminPanel = () => {
             >
               <FiFileText size={16} />
               <span>ब्लॉग प्रबंधन ({blogs.length})</span>
+            </button>
+
+            <button
+              className={`flex-1 py-3 px-4 text-xs md:text-sm font-extrabold rounded-xl transition flex items-center justify-center gap-2 ${
+                activeTab === 'media' ? 'bg-[#0A2D62] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
+              }`}
+              onClick={() => setActiveTab('media')}
+            >
+              <FiImage size={16} />
+              <span>मीडिया व बैनर</span>
             </button>
           </div>
 
@@ -758,58 +750,37 @@ const AdminPanel = () => {
                     </label>
                   </div>
 
-                  {/* Image Upload Area */}
+                  {/* Image Upload Area (Product + Gallery) */}
                   <div className="md:col-span-3">
                     <label className="block text-xs font-black text-[#0A2D62] mb-1.5">
-                      उत्पाद की छवियाँ (Product Images) <span className="text-[#FF5A00]">*</span>
+                      उत्पाद व गैलरी छवियाँ (Product &amp; Gallery Images) <span className="text-[#FF5A00]">*</span>
                     </label>
 
-                    <div className="border-2 border-dashed border-gray-200 rounded-2xl p-5 text-center bg-[#FDFBF7] hover:border-[#FF5A00] transition">
-                      <input 
-                        type="file" 
-                        accept="image/*"
-                        multiple
-                        id="product-image-upload"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const files = e.target.files;
-                          if (files && files.length > 0) {
-                            const uploadedUrls = await handleImageUpload(files);
-                            if (uploadedUrls.length > 0) {
-                              if (editingProduct) {
-                                setEditingProduct({
-                                  ...editingProduct,
-                                  imageUrls: [...(editingProduct.imageUrls || []), ...uploadedUrls]
-                                });
-                              } else {
-                                setNewProduct({
-                                  ...newProduct,
-                                  imageUrls: [...newProduct.imageUrls, ...uploadedUrls]
-                                });
-                              }
-                            }
-                          }
-                        }}
-                      />
-                      <label htmlFor="product-image-upload" className="cursor-pointer flex flex-col items-center justify-center">
-                        <FiUploadCloud size={32} className="text-[#FF5A00] mb-2" />
-                        <span className="text-sm font-black text-[#0A2D62]">छवियाँ चुनने के लिए यहाँ क्लिक करें</span>
-                        <span className="text-xs text-gray-500 mt-1 font-medium">आप एक से अधिक इमेजेस (Multiple Images) अपलोड कर सकते हैं</span>
-                      </label>
-                    </div>
-
-                    {/* Progress Bar */}
-                    {uploading && (
-                      <div className="mt-3">
-                        <div className="flex justify-between text-xs font-bold text-gray-600 mb-1">
-                          <span>अपलोड हो रहा है...</span>
-                          <span>{progress}%</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
-                          <div className="bg-[#FF5A00] h-2 rounded-full transition-all duration-300" style={{ width: `${progress}%` }}></div>
-                        </div>
-                      </div>
-                    )}
+                    <MediaUploader
+                      context="product"
+                      acceptType="image"
+                      multiple={true}
+                      label="उत्पाद छवियाँ चुनें या ड्रैग करें (स्वतः WebP अनुकूलन)"
+                      onError={(msg) => showToast(msg, true)}
+                      onUploadComplete={(results) => {
+                        const urls = results.map((r) => r.secureUrl);
+                        const thumbs = results.map((r) => r.thumbnailUrl);
+                        if (editingProduct) {
+                          setEditingProduct({
+                            ...editingProduct,
+                            imageUrls: [...(editingProduct.imageUrls || []), ...urls],
+                            thumbnailUrls: [...(editingProduct.thumbnailUrls || []), ...thumbs]
+                          });
+                        } else {
+                          setNewProduct({
+                            ...newProduct,
+                            imageUrls: [...newProduct.imageUrls, ...urls],
+                            thumbnailUrls: [...(newProduct.thumbnailUrls || []), ...thumbs]
+                          });
+                        }
+                        showToast(`${urls.length} अनुकूलित इमेज सफलतापूर्वक अपलोड हुई`);
+                      }}
+                    />
 
                     {/* Removable Image Previews */}
                     {((editingProduct ? editingProduct.imageUrls : newProduct.imageUrls) || []).length > 0 && (
@@ -818,16 +789,23 @@ const AdminPanel = () => {
                         <div className="flex flex-wrap gap-3">
                           {(editingProduct ? editingProduct.imageUrls : newProduct.imageUrls).map((url, idx) => (
                             <div key={idx} className="relative group rounded-xl overflow-hidden border border-gray-200 shadow-sm w-20 h-20 bg-gray-50">
-                              <img src={url} alt={`Preview ${idx}`} className="w-full h-full object-cover" />
+                              <OptimizedImage
+                                src={url}
+                                variant="adminPreview"
+                                alt={`Preview ${idx}`}
+                                className="w-full h-full object-cover"
+                              />
                               <button 
                                 type="button"
                                 onClick={() => {
                                   if (editingProduct) {
                                     const updated = editingProduct.imageUrls.filter((_, i) => i !== idx);
-                                    setEditingProduct({ ...editingProduct, imageUrls: updated });
+                                    const updatedThumbs = (editingProduct.thumbnailUrls || []).filter((_, i) => i !== idx);
+                                    setEditingProduct({ ...editingProduct, imageUrls: updated, thumbnailUrls: updatedThumbs });
                                   } else {
                                     const updated = newProduct.imageUrls.filter((_, i) => i !== idx);
-                                    setNewProduct({ ...newProduct, imageUrls: updated });
+                                    const updatedThumbs = (newProduct.thumbnailUrls || []).filter((_, i) => i !== idx);
+                                    setNewProduct({ ...newProduct, imageUrls: updated, thumbnailUrls: updatedThumbs });
                                   }
                                 }}
                                 className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 shadow hover:bg-red-700 transition"
@@ -841,6 +819,62 @@ const AdminPanel = () => {
                     )}
                   </div>
 
+                  {/* Optional Product Video Upload */}
+                  <div className="md:col-span-3">
+                    <label className="block text-xs font-black text-[#0A2D62] mb-1.5">
+                      उत्पाद वीडियो (वैकल्पिक • 720p H.264 ऑप्टिमाइज़्ड डिलीवरी)
+                    </label>
+                    <MediaUploader
+                      context="promotional"
+                      acceptType="video"
+                      multiple={false}
+                      label="उत्पाद वीडियो अपलोड करें (MP4 / WebM / MOV)"
+                      onError={(msg) => showToast(msg, true)}
+                      onUploadComplete={(results) => {
+                        const res = results[0];
+                        if (!res) return;
+                        if (editingProduct) {
+                          setEditingProduct({
+                            ...editingProduct,
+                            videoUrl: res.secureUrl,
+                            videoPosterUrl: res.thumbnailUrl
+                          });
+                        } else {
+                          setNewProduct({
+                            ...newProduct,
+                            videoUrl: res.secureUrl,
+                            videoPosterUrl: res.thumbnailUrl
+                          });
+                        }
+                        showToast('उत्पाद वीडियो अपलोड पूर्ण!');
+                      }}
+                    />
+
+                    {(editingProduct ? editingProduct.videoUrl : newProduct.videoUrl) && (
+                      <div className="mt-3 relative max-w-xs">
+                        <OptimizedVideo
+                          src={editingProduct ? editingProduct.videoUrl : newProduct.videoUrl}
+                          poster={editingProduct ? editingProduct.videoPosterUrl : newProduct.videoPosterUrl}
+                          title="Product video preview"
+                          className="w-full rounded-xl border border-gray-200 aspect-video bg-black"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingProduct) {
+                              setEditingProduct({ ...editingProduct, videoUrl: '', videoPosterUrl: '' });
+                            } else {
+                              setNewProduct({ ...newProduct, videoUrl: '', videoPosterUrl: '' });
+                            }
+                          }}
+                          className="mt-1 text-xs font-bold text-red-600 hover:underline"
+                        >
+                          वीडियो हटाएं
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                 </div>
 
                 {/* Form Action Buttons */}
@@ -849,7 +883,6 @@ const AdminPanel = () => {
                     <>
                       <button 
                         onClick={updateProduct}
-                        disabled={uploading}
                         className="bg-[#118C4F] hover:bg-[#0E7743] text-white font-extrabold text-sm px-6 py-3 rounded-xl transition shadow"
                       >
                         अपडेट सहेजें (Save Changes)
@@ -864,7 +897,6 @@ const AdminPanel = () => {
                   ) : (
                     <button 
                       onClick={addProduct}
-                      disabled={uploading}
                       className="bg-[#FF5A00] hover:bg-[#FF7043] text-white font-extrabold text-sm px-8 py-3 rounded-xl transition shadow shadow-orange-500/20"
                     >
                       + उत्पाद जोड़ें (Add Product)
@@ -954,8 +986,9 @@ const AdminPanel = () => {
                           return (
                             <tr key={prod.id} className="hover:bg-orange-50/30 transition">
                               <td className="p-4 flex items-center gap-3">
-                                <img 
+                                <OptimizedImage 
                                   src={mainImg} 
+                                  variant="adminPreview"
                                   alt={prod.name || "Product"} 
                                   className="w-12 h-12 object-cover rounded-xl border border-gray-200 shrink-0"
                                 />
@@ -1047,6 +1080,253 @@ const AdminPanel = () => {
             </div>
           )}
 
+          {/* TAB 4: SITE MEDIA, BANNERS, CATEGORIES & PROMOTIONAL VIDEO */}
+          {activeTab === 'media' && (
+            <div className="space-y-8">
+              <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/90 shadow-sm space-y-8">
+                <div className="border-b border-gray-100 pb-4">
+                  <h2 className="text-xl sm:text-2xl font-black text-[#0A2D62]">
+                    वेबसाइट बैनर, श्रेणी और प्रचार मीडिया प्रबंधन
+                  </h2>
+                  <p className="text-xs sm:text-sm text-gray-500 mt-1">
+                    यहाँ से अपलोड की गई सभी छवियाँ व वीडियो स्वतः संपीड़ित होकर Cloudinary CDN (f_auto, q_auto) पर सहेजे जाते हैं।
+                  </p>
+                </div>
+
+                {/* Banner Images */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-black text-[#0A2D62]">डेस्कटॉप हीरो बैनर बैकग्राउंड</h3>
+                    <MediaUploader
+                      context="banner"
+                      acceptType="image"
+                      label="डेस्कटॉप बैनर इमेज अपलोड करें"
+                      onError={(msg) => showToast(msg, true)}
+                      onUploadComplete={(results) => {
+                        const res = results[0];
+                        if (!res) return;
+                        const next = { ...siteMedia, heroDesktopUrl: res.secureUrl };
+                        setSiteMedia(next);
+                        saveSiteMedia(next);
+                      }}
+                    />
+                    {siteMedia.heroDesktopUrl && (
+                      <div className="flex items-center gap-3">
+                        <OptimizedImage
+                          src={siteMedia.heroDesktopUrl}
+                          variant="adminPreview"
+                          alt="Desktop Banner Preview"
+                          className="w-28 h-16 object-cover rounded-xl border"
+                        />
+                        <button
+                          type="button"
+                          disabled={savingMedia}
+                          onClick={() => {
+                            const next = { ...siteMedia, heroDesktopUrl: '' };
+                            setSiteMedia(next);
+                            saveSiteMedia(next);
+                          }}
+                          className="text-xs font-bold text-red-600 hover:underline"
+                        >
+                          डिफ़ॉल्ट पर रीसेट करें
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-black text-[#0A2D62]">मोबाइल हीरो बैनर इमेज</h3>
+                    <MediaUploader
+                      context="banner"
+                      acceptType="image"
+                      label="मोबाइल बैनर इमेज अपलोड करें"
+                      onError={(msg) => showToast(msg, true)}
+                      onUploadComplete={(results) => {
+                        const res = results[0];
+                        if (!res) return;
+                        const next = { ...siteMedia, heroMobileUrl: res.secureUrl };
+                        setSiteMedia(next);
+                        saveSiteMedia(next);
+                      }}
+                    />
+                    {siteMedia.heroMobileUrl && (
+                      <div className="flex items-center gap-3">
+                        <OptimizedImage
+                          src={siteMedia.heroMobileUrl}
+                          variant="adminPreview"
+                          alt="Mobile Banner Preview"
+                          className="w-20 h-16 object-cover rounded-xl border"
+                        />
+                        <button
+                          type="button"
+                          disabled={savingMedia}
+                          onClick={() => {
+                            const next = { ...siteMedia, heroMobileUrl: '' };
+                            setSiteMedia(next);
+                            saveSiteMedia(next);
+                          }}
+                          className="text-xs font-bold text-red-600 hover:underline"
+                        >
+                          डिफ़ॉल्ट पर रीसेट करें
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Category Image Override */}
+                <div className="border-t border-gray-100 pt-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-black text-[#0A2D62]">श्रेणी आइकन / इमेज (Category Images)</h3>
+                      <p className="text-xs text-gray-500">किसी श्रेणी के लिए कस्टम अनुकूलित आइकन इमेज अपलोड करें</p>
+                    </div>
+                    <select
+                      value={selectedMediaCategory}
+                      onChange={(e) => setSelectedMediaCategory(e.target.value)}
+                      className="bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2 text-xs font-extrabold text-[#0A2D62]"
+                    >
+                      {categories.map((cat) => (
+                        <option key={cat} value={cat}>{cat}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <MediaUploader
+                    context="category"
+                    acceptType="image"
+                    label={`"${selectedMediaCategory}" श्रेणी इमेज अपलोड करें`}
+                    onError={(msg) => showToast(msg, true)}
+                    onUploadComplete={(results) => {
+                      const res = results[0];
+                      if (!res) return;
+                      const next = {
+                        ...siteMedia,
+                        categoryImages: {
+                          ...(siteMedia.categoryImages || {}),
+                          [selectedMediaCategory]: res.secureUrl
+                        }
+                      };
+                      setSiteMedia(next);
+                      saveSiteMedia(next);
+                    }}
+                  />
+
+                  {siteMedia.categoryImages?.[selectedMediaCategory] && (
+                    <div className="flex items-center gap-3">
+                      <OptimizedImage
+                        src={siteMedia.categoryImages[selectedMediaCategory]}
+                        variant="categoryIcon"
+                        alt={selectedMediaCategory}
+                        className="w-16 h-16 rounded-full object-cover border"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updatedCats = { ...(siteMedia.categoryImages || {}) };
+                          delete updatedCats[selectedMediaCategory];
+                          const next = { ...siteMedia, categoryImages: updatedCats };
+                          setSiteMedia(next);
+                          saveSiteMedia(next);
+                        }}
+                        className="text-xs font-bold text-red-600 hover:underline"
+                      >
+                        हटाएं
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Homepage Promotional Image & Video */}
+                <div className="border-t border-gray-100 pt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-black text-[#0A2D62]">होमपेज प्रचार इमेज (Promotional Image)</h3>
+                    <MediaUploader
+                      context="promotional"
+                      acceptType="image"
+                      label="प्रचार इमेज अपलोड करें"
+                      onError={(msg) => showToast(msg, true)}
+                      onUploadComplete={(results) => {
+                        const res = results[0];
+                        if (!res) return;
+                        const next = { ...siteMedia, promotionalImageUrl: res.secureUrl };
+                        setSiteMedia(next);
+                        saveSiteMedia(next);
+                      }}
+                    />
+                    {siteMedia.promotionalImageUrl && (
+                      <div className="flex items-center gap-3">
+                        <OptimizedImage
+                          src={siteMedia.promotionalImageUrl}
+                          variant="adminPreview"
+                          alt="Promotional Preview"
+                          className="w-24 h-16 object-cover rounded-xl border"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = { ...siteMedia, promotionalImageUrl: '' };
+                            setSiteMedia(next);
+                            saveSiteMedia(next);
+                          }}
+                          className="text-xs font-bold text-red-600 hover:underline"
+                        >
+                          हटाएं
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-black text-[#0A2D62]">होमपेज प्रचार वीडियो (Promotional Video)</h3>
+                    <MediaUploader
+                      context="promotional"
+                      acceptType="video"
+                      label="प्रचार वीडियो अपलोड करें (MP4 / WebM / MOV)"
+                      onError={(msg) => showToast(msg, true)}
+                      onUploadComplete={(results) => {
+                        const res = results[0];
+                        if (!res) return;
+                        const next = {
+                          ...siteMedia,
+                          promotionalVideoUrl: res.secureUrl,
+                          promotionalVideoPosterUrl: res.thumbnailUrl
+                        };
+                        setSiteMedia(next);
+                        saveSiteMedia(next);
+                      }}
+                    />
+                    {siteMedia.promotionalVideoUrl && (
+                      <div>
+                        <OptimizedVideo
+                          src={siteMedia.promotionalVideoUrl}
+                          poster={siteMedia.promotionalVideoPosterUrl}
+                          title="Promotional video preview"
+                          className="w-full max-w-xs rounded-xl border aspect-video bg-black"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = {
+                              ...siteMedia,
+                              promotionalVideoUrl: '',
+                              promotionalVideoPosterUrl: ''
+                            };
+                            setSiteMedia(next);
+                            saveSiteMedia(next);
+                          }}
+                          className="mt-1 text-xs font-bold text-red-600 hover:underline"
+                        >
+                          वीडियो हटाएं
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* TAB 3: BLOGS MANAGEMENT */}
           {activeTab === 'blogs' && (
             <div className="space-y-8">
@@ -1128,29 +1408,46 @@ const AdminPanel = () => {
                   {/* Image Upload */}
                   <div className="md:col-span-2">
                     <label className="block text-xs font-black text-[#0A2D62] mb-1.5">ब्लॉग कवर इमेज</label>
-                    <div className="flex items-center gap-4">
-                      <input 
-                        type="file" 
-                        accept="image/*"
-                        onChange={async (e) => {
-                          const files = e.target.files;
-                          if (files && files.length > 0) {
-                            const urls = await handleImageUpload(files);
-                            if (urls.length > 0) {
-                              if (editingBlog) {
-                                setEditingBlog({ ...editingBlog, image: urls[0] });
-                              } else {
-                                setNewBlog({ ...newBlog, image: urls[0] });
-                              }
+                    <MediaUploader
+                      context="blog"
+                      acceptType="image"
+                      multiple={false}
+                      label="ब्लॉग कवर इमेज अपलोड करें (WebP अनुकूलन)"
+                      onError={(msg) => showToast(msg, true)}
+                      onUploadComplete={(results) => {
+                        const res = results[0];
+                        if (!res) return;
+                        if (editingBlog) {
+                          setEditingBlog({ ...editingBlog, image: res.secureUrl });
+                        } else {
+                          setNewBlog({ ...newBlog, image: res.secureUrl });
+                        }
+                        showToast('ब्लॉग कवर इमेज अपलोड पूर्ण!');
+                      }}
+                    />
+                    {((editingBlog ? editingBlog.image : newBlog.image)) && (
+                      <div className="mt-3 flex items-center gap-3">
+                        <OptimizedImage
+                          src={editingBlog ? editingBlog.image : newBlog.image}
+                          variant="adminPreview"
+                          alt="Blog preview"
+                          className="w-20 h-16 object-cover rounded-xl border"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingBlog) {
+                              setEditingBlog({ ...editingBlog, image: '' });
+                            } else {
+                              setNewBlog({ ...newBlog, image: '' });
                             }
-                          }
-                        }}
-                        className="text-xs bg-gray-50 border border-gray-200 rounded-xl p-2 flex-1"
-                      />
-                      {((editingBlog ? editingBlog.image : newBlog.image)) && (
-                        <img src={editingBlog ? editingBlog.image : newBlog.image} alt="Blog preview" className="w-12 h-12 object-cover rounded-xl border" />
-                      )}
-                    </div>
+                          }}
+                          className="text-xs font-bold text-red-600 hover:underline"
+                        >
+                          कवर इमेज हटाएं
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Description */}
@@ -1228,8 +1525,9 @@ const AdminPanel = () => {
                   {blogs.map((b) => (
                     <div key={b.id} className="border border-gray-200/80 rounded-2xl p-4 bg-[#FAFAFA] flex gap-4 justify-between items-start">
                       <div className="flex gap-3">
-                        <img 
+                        <OptimizedImage 
                           src={b.image || "/images/blog_card_1.jpg"} 
+                          variant="adminPreview"
                           alt={b.title} 
                           className="w-20 h-20 object-cover rounded-xl border border-gray-200 shrink-0" 
                         />
@@ -1264,6 +1562,253 @@ const AdminPanel = () => {
                 </div>
               </div>
 
+            </div>
+          )}
+
+          {/* TAB 4: SITE MEDIA, BANNERS, CATEGORIES & PROMOTIONAL VIDEO */}
+          {activeTab === 'media' && (
+            <div className="space-y-8">
+              <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/90 shadow-sm space-y-8">
+                <div className="border-b border-gray-100 pb-4">
+                  <h2 className="text-xl sm:text-2xl font-black text-[#0A2D62]">
+                    वेबसाइट बैनर, श्रेणी और प्रचार मीडिया प्रबंधन
+                  </h2>
+                  <p className="text-xs sm:text-sm text-gray-500 mt-1">
+                    यहाँ से अपलोड की गई सभी छवियाँ व वीडियो स्वतः संपीड़ित होकर Cloudinary CDN (f_auto, q_auto) पर सहेजे जाते हैं।
+                  </p>
+                </div>
+
+                {/* Banner Images */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-black text-[#0A2D62]">डेस्कटॉप हीरो बैनर बैकग्राउंड</h3>
+                    <MediaUploader
+                      context="banner"
+                      acceptType="image"
+                      label="डेस्कटॉप बैनर इमेज अपलोड करें"
+                      onError={(msg) => showToast(msg, true)}
+                      onUploadComplete={(results) => {
+                        const res = results[0];
+                        if (!res) return;
+                        const next = { ...siteMedia, heroDesktopUrl: res.secureUrl };
+                        setSiteMedia(next);
+                        saveSiteMedia(next);
+                      }}
+                    />
+                    {siteMedia.heroDesktopUrl && (
+                      <div className="flex items-center gap-3">
+                        <OptimizedImage
+                          src={siteMedia.heroDesktopUrl}
+                          variant="adminPreview"
+                          alt="Desktop Banner Preview"
+                          className="w-28 h-16 object-cover rounded-xl border"
+                        />
+                        <button
+                          type="button"
+                          disabled={savingMedia}
+                          onClick={() => {
+                            const next = { ...siteMedia, heroDesktopUrl: '' };
+                            setSiteMedia(next);
+                            saveSiteMedia(next);
+                          }}
+                          className="text-xs font-bold text-red-600 hover:underline"
+                        >
+                          डिफ़ॉल्ट पर रीसेट करें
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-black text-[#0A2D62]">मोबाइल हीरो बैनर इमेज</h3>
+                    <MediaUploader
+                      context="banner"
+                      acceptType="image"
+                      label="मोबाइल बैनर इमेज अपलोड करें"
+                      onError={(msg) => showToast(msg, true)}
+                      onUploadComplete={(results) => {
+                        const res = results[0];
+                        if (!res) return;
+                        const next = { ...siteMedia, heroMobileUrl: res.secureUrl };
+                        setSiteMedia(next);
+                        saveSiteMedia(next);
+                      }}
+                    />
+                    {siteMedia.heroMobileUrl && (
+                      <div className="flex items-center gap-3">
+                        <OptimizedImage
+                          src={siteMedia.heroMobileUrl}
+                          variant="adminPreview"
+                          alt="Mobile Banner Preview"
+                          className="w-20 h-16 object-cover rounded-xl border"
+                        />
+                        <button
+                          type="button"
+                          disabled={savingMedia}
+                          onClick={() => {
+                            const next = { ...siteMedia, heroMobileUrl: '' };
+                            setSiteMedia(next);
+                            saveSiteMedia(next);
+                          }}
+                          className="text-xs font-bold text-red-600 hover:underline"
+                        >
+                          डिफ़ॉल्ट पर रीसेट करें
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Category Image Override */}
+                <div className="border-t border-gray-100 pt-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-black text-[#0A2D62]">श्रेणी आइकन / इमेज (Category Images)</h3>
+                      <p className="text-xs text-gray-500">किसी श्रेणी के लिए कस्टम अनुकूलित आइकन इमेज अपलोड करें</p>
+                    </div>
+                    <select
+                      value={selectedMediaCategory}
+                      onChange={(e) => setSelectedMediaCategory(e.target.value)}
+                      className="bg-[#FAFAFA] border border-gray-200 rounded-xl px-4 py-2 text-xs font-extrabold text-[#0A2D62]"
+                    >
+                      {categories.map((cat) => (
+                        <option key={cat} value={cat}>{cat}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <MediaUploader
+                    context="category"
+                    acceptType="image"
+                    label={`"${selectedMediaCategory}" श्रेणी इमेज अपलोड करें`}
+                    onError={(msg) => showToast(msg, true)}
+                    onUploadComplete={(results) => {
+                      const res = results[0];
+                      if (!res) return;
+                      const next = {
+                        ...siteMedia,
+                        categoryImages: {
+                          ...(siteMedia.categoryImages || {}),
+                          [selectedMediaCategory]: res.secureUrl
+                        }
+                      };
+                      setSiteMedia(next);
+                      saveSiteMedia(next);
+                    }}
+                  />
+
+                  {siteMedia.categoryImages?.[selectedMediaCategory] && (
+                    <div className="flex items-center gap-3">
+                      <OptimizedImage
+                        src={siteMedia.categoryImages[selectedMediaCategory]}
+                        variant="categoryIcon"
+                        alt={selectedMediaCategory}
+                        className="w-16 h-16 rounded-full object-cover border"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updatedCats = { ...(siteMedia.categoryImages || {}) };
+                          delete updatedCats[selectedMediaCategory];
+                          const next = { ...siteMedia, categoryImages: updatedCats };
+                          setSiteMedia(next);
+                          saveSiteMedia(next);
+                        }}
+                        className="text-xs font-bold text-red-600 hover:underline"
+                      >
+                        हटाएं
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Homepage Promotional Image & Video */}
+                <div className="border-t border-gray-100 pt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-black text-[#0A2D62]">होमपेज प्रचार इमेज (Promotional Image)</h3>
+                    <MediaUploader
+                      context="promotional"
+                      acceptType="image"
+                      label="प्रचार इमेज अपलोड करें"
+                      onError={(msg) => showToast(msg, true)}
+                      onUploadComplete={(results) => {
+                        const res = results[0];
+                        if (!res) return;
+                        const next = { ...siteMedia, promotionalImageUrl: res.secureUrl };
+                        setSiteMedia(next);
+                        saveSiteMedia(next);
+                      }}
+                    />
+                    {siteMedia.promotionalImageUrl && (
+                      <div className="flex items-center gap-3">
+                        <OptimizedImage
+                          src={siteMedia.promotionalImageUrl}
+                          variant="adminPreview"
+                          alt="Promotional Preview"
+                          className="w-24 h-16 object-cover rounded-xl border"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = { ...siteMedia, promotionalImageUrl: '' };
+                            setSiteMedia(next);
+                            saveSiteMedia(next);
+                          }}
+                          className="text-xs font-bold text-red-600 hover:underline"
+                        >
+                          हटाएं
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-black text-[#0A2D62]">होमपेज प्रचार वीडियो (Promotional Video)</h3>
+                    <MediaUploader
+                      context="promotional"
+                      acceptType="video"
+                      label="प्रचार वीडियो अपलोड करें (MP4 / WebM / MOV)"
+                      onError={(msg) => showToast(msg, true)}
+                      onUploadComplete={(results) => {
+                        const res = results[0];
+                        if (!res) return;
+                        const next = {
+                          ...siteMedia,
+                          promotionalVideoUrl: res.secureUrl,
+                          promotionalVideoPosterUrl: res.thumbnailUrl
+                        };
+                        setSiteMedia(next);
+                        saveSiteMedia(next);
+                      }}
+                    />
+                    {siteMedia.promotionalVideoUrl && (
+                      <div>
+                        <OptimizedVideo
+                          src={siteMedia.promotionalVideoUrl}
+                          poster={siteMedia.promotionalVideoPosterUrl}
+                          title="Promotional video preview"
+                          className="w-full max-w-xs rounded-xl border aspect-video bg-black"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = {
+                              ...siteMedia,
+                              promotionalVideoUrl: '',
+                              promotionalVideoPosterUrl: ''
+                            };
+                            setSiteMedia(next);
+                            saveSiteMedia(next);
+                          }}
+                          className="mt-1 text-xs font-bold text-red-600 hover:underline"
+                        >
+                          वीडियो हटाएं
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 

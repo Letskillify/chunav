@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { doc, onSnapshot } from "firebase/firestore";
+import { db } from "../Firebase";
 import Banner from "./Banner";
 import NewArrivals from "./NewArrivals";
 import BestSellers from "./BestSeller";
@@ -9,10 +11,35 @@ import ContactUs from "./Contactus";
 import CategoriesSection from "./CetegoriesSection";
 import CustomDesignSection from "./CustomDesignSection";
 import SEO from "../Component/SEO";
+import OptimizedImage from "../Component/OptimizedImage";
+import OptimizedVideo from "../Component/OptimizedVideo";
 import { FaWhatsapp, FaPhone } from "react-icons/fa";
 import { FiChevronUp, FiAward, FiHeart, FiStar } from "react-icons/fi";
 
 const Home = () => {
+  const [promoMedia, setPromoMedia] = useState({
+    promotionalImageUrl: "",
+    promotionalVideoUrl: "",
+    promotionalVideoPosterUrl: "",
+  });
+
+  useEffect(() => {
+    const unsub = onSnapshot(
+      doc(db, "site_media", "homepage"),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          setPromoMedia({
+            promotionalImageUrl: data.promotionalImageUrl || "",
+            promotionalVideoUrl: data.promotionalVideoUrl || "",
+            promotionalVideoPosterUrl: data.promotionalVideoPosterUrl || "",
+          });
+        }
+      },
+      () => {}
+    );
+    return () => unsub();
+  }, []);
 
   const triggerBulkCombo = (comboName) => {
     const message = `नमस्ते, मैं विशेष चुनाव कॉम्बो पैक "${comboName}" के बारे में थोक ऑर्डर जानकारी प्राप्त करना चाहता हूँ।`;
@@ -185,6 +212,36 @@ const Home = () => {
 
       {/* New Arrivals */}
       <NewArrivals />
+
+      {/* Admin Promotional Media Showcase (rendered only when uploaded in Admin Panel) */}
+      {(promoMedia.promotionalImageUrl || promoMedia.promotionalVideoUrl) && (
+        <section className="py-12 px-4 bg-[#FFFDF9] border-b border-gray-100">
+          <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+            {promoMedia.promotionalImageUrl && (
+              <div className="rounded-3xl overflow-hidden shadow-md border border-gray-100 bg-white">
+                <OptimizedImage
+                  src={promoMedia.promotionalImageUrl}
+                  variant="detail"
+                  width={1000}
+                  height={620}
+                  alt="विशेष चुनाव प्रचार सामग्री"
+                  className="w-full h-auto object-cover"
+                />
+              </div>
+            )}
+            {promoMedia.promotionalVideoUrl && (
+              <div className="rounded-3xl overflow-hidden shadow-md border border-gray-100 bg-black">
+                <OptimizedVideo
+                  src={promoMedia.promotionalVideoUrl}
+                  poster={promoMedia.promotionalVideoPosterUrl}
+                  title="चुनाव प्रचार विशेष वीडियो"
+                  className="w-full aspect-video object-cover"
+                />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Custom design previews & testimonials */}
       <Cte />

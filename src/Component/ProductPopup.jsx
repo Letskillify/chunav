@@ -1,8 +1,16 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { FiX, FiPhone } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
+import OptimizedImage from "./OptimizedImage";
+import OptimizedVideo from "./OptimizedVideo";
 
 const ProductPopup = ({ product, isOpen, onClose }) => {
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [product?.id, isOpen]);
+
   // Check if the popup should be open and if product data is available.
   // If not, the component will not render.
   if (!isOpen || !product) {
@@ -29,10 +37,12 @@ const ProductPopup = ({ product, isOpen, onClose }) => {
     window.location.href = `tel:${contactNumber}`;
   };
 
-  // Get the product image URL, with a fallback if no image is provided.
-  const imageUrl = (product.imageUrls && product.imageUrls.length > 0) 
-    ? product.imageUrls[0] 
-    : product.imageUrl || product.image || "/placeholder-image.jpg";
+  // Build product gallery list with fallback
+  const galleryImages =
+    product.imageUrls && product.imageUrls.length > 0
+      ? product.imageUrls
+      : [product.imageUrl || product.image || "/images/bestseller_bjp_flag.png"];
+  const activeImageUrl = galleryImages[activeIndex] || galleryImages[0];
 
   return (
     <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -46,14 +56,17 @@ const ProductPopup = ({ product, isOpen, onClose }) => {
             <FiX size={20} className="text-gray-700" />
           </button>
           
-          {/* Product Image */}
+          {/* Product Detail Image (1000-1200px responsive delivery) */}
           <div className="relative">
-            <img
-              src={imageUrl}
+            <OptimizedImage
+              src={activeImageUrl}
+              variant="detail"
+              width={1100}
+              height={512}
+              fallbackSrc="/images/bestseller_bjp_flag.png"
               alt={`${productName} - चुनाव प्रचार सामग्री उत्पाद चित्र`}
               style={{ imageRendering: "-webkit-optimize-contrast" }}
               className="w-full h-64 object-cover rounded-t-2xl contrast-[1.12] brightness-[1.08] saturate-[1.25]"
-              onError={(e) => { e.target.src = "/placeholder-image.jpg"; }}
             />
             
             {/* Badges */}
@@ -70,6 +83,31 @@ const ProductPopup = ({ product, isOpen, onClose }) => {
               )}
             </div>
           </div>
+
+          {/* Product Gallery Thumbnails (150-250px delivery) */}
+          {galleryImages.length > 1 && (
+            <div className="flex gap-2 px-4 pt-3 overflow-x-auto">
+              {galleryImages.map((thumbUrl, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  className={`w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 transition ${
+                    activeIndex === idx ? "border-[#FF5A00]" : "border-gray-200 opacity-80 hover:opacity-100"
+                  }`}
+                >
+                  <OptimizedImage
+                    src={thumbUrl}
+                    variant="thumbnail"
+                    width={160}
+                    height={160}
+                    alt={`${productName} थंबनेल ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Content */}
@@ -82,6 +120,17 @@ const ProductPopup = ({ product, isOpen, onClose }) => {
             <p className="text-gray-600 text-sm mb-6 leading-relaxed">
               {product.description}
             </p>
+          )}
+
+          {product.videoUrl && (
+            <div className="mb-5">
+              <OptimizedVideo
+                src={product.videoUrl}
+                poster={product.videoPosterUrl}
+                title={`${productName} वीडियो`}
+                className="w-full rounded-xl aspect-video bg-black"
+              />
+            </div>
           )}
 
           {/* Contact Options */}

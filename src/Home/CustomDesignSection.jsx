@@ -73,6 +73,10 @@ const CustomDesignSection = () => {
             <div className="relative mt-2 max-w-md mx-auto lg:mx-0">
               <img 
                 src="/images/design_form_artwork.png" 
+                width={448}
+                height={336}
+                loading="lazy"
+                decoding="async"
                 alt="चुनाव प्रचार सामग्री कस्टम डिज़ाइन सर्विस - बैनर, पोस्टर, झंडे" 
                 className="w-full h-auto object-contain transform hover:scale-[1.02] transition-transform duration-300 drop-shadow-xl"
                 onError={(e) => {
