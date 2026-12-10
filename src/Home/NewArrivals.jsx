@@ -10,8 +10,6 @@ const defaultArrivals = [
     id: "arr-1",
     name: "BJP पार्टी झंडा",
     category: "ध्वज / झंडे",
-    price: "120",
-    unit: "पीस",
     badge: "नया",
     image: "/images/bestseller_bjp_flag.png"
   },
@@ -19,8 +17,6 @@ const defaultArrivals = [
     id: "arr-2",
     name: "कस्टम प्रमोशन किट",
     category: "प्रचार किट",
-    price: "250",
-    unit: "पीस",
     badge: "नया",
     image: "/images/bestseller_election_banner.png"
   },
@@ -28,8 +24,6 @@ const defaultArrivals = [
     id: "arr-3",
     name: "पार्टी कैप (टाई कलर)",
     category: "हेडगियर",
-    price: "40",
-    unit: "पीस",
     badge: "नया",
     image: "/images/bestseller_election_cap.png"
   },
@@ -37,8 +31,6 @@ const defaultArrivals = [
     id: "arr-4",
     name: "बैज / पट्टा",
     category: "पहचान / एक्सेसरीज",
-    price: "70",
-    unit: "पीस",
     badge: "नया",
     image: "/images/bestseller_election_dupatta.png"
   },
@@ -46,8 +38,6 @@ const defaultArrivals = [
     id: "arr-5",
     name: "पार्टी टी-शर्ट",
     category: "पहचान",
-    price: "150",
-    unit: "पीस",
     badge: "नया",
     image: "/images/bestseller_election_tshirt.png"
   }
@@ -112,7 +102,7 @@ const NewArrivals = () => {
             हमारे नए उत्पाद (New Arrivals)
           </h2>
           <p className="text-sm md:text-base text-gray-500 mt-2 max-w-xl mx-auto font-medium">
-            2026 निकाय चुनावों के लिए तैयार किए गए नवीनतम और आधुनिक प्रचार सामान
+            संपूर्ण भारत के चुनाव अभियानों के लिए तैयार किए गए नवीनतम और आधुनिक प्रचार सामान
           </p>
 
           {/* Decorative Divider Line with Lotus Motif */}
@@ -184,17 +174,9 @@ const NewArrivals = () => {
                     <span className="block text-xs font-bold text-[#FF5A00] mb-0.5">
                       {p.category || "चुनाव प्रचार सामग्री"}
                     </span>
-                    <h3 className="text-sm sm:text-base font-black text-[#0A2D62] leading-tight line-clamp-1 mb-1">
+                    <h3 className="text-sm sm:text-base font-black text-[#0A2D62] leading-tight line-clamp-1 mb-3">
                       {p.name}
                     </h3>
-                    <div className="flex items-baseline gap-1 mb-3">
-                      <span className="text-sm sm:text-base font-black text-[#FF3D00]">
-                        ₹{p.price || "120"}
-                      </span>
-                      <span className="text-xs font-medium text-gray-500">
-                        / {p.unit || "पीस"}
-                      </span>
-                    </div>
                   </div>
 
                   {/* Outline Orange Order Button */}

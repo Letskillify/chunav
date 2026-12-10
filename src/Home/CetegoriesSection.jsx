@@ -3,13 +3,18 @@ import { useNavigate } from "react-router-dom";
 
 const parties = [
   { id: 1, name: "BJP", icon: "/images/BJP.png", slug: "बीजेपी" },
-  { id: 2, name: "कांग्रेस पार्टी", icon: "/images/congress.png", slug: "कांग्रेस-पार्टी" },
+  { id: 2, name: "कांग्रेस", icon: "/images/congress.png", slug: "कांग्रेस" },
+  { id: 8, name: "अन्य पार्टियां", icon: "/images/other_parties.svg", slug: "अन्य" },
   { id: 3, name: "RJD", icon: "/images/Rdj.jpg", slug: "आरडीजे-पार्टी" },
   { id: 4, name: "JD(U)", icon: "/images/jdu.png", slug: "जेडीयू-पार्टी" },
   { id: 5, name: "LJP", icon: "/images/ljp.svg", slug: "अन्य" },
   { id: 6, name: "BSP", icon: "/images/bsp.svg", slug: "अन्य" },
   { id: 7, name: "SP", icon: "/images/sp.svg", slug: "अन्य" },
-  { id: 8, name: "अन्य पार्टियां", icon: "/images/other_parties.svg", slug: "अन्य" }
+  { id: 9, name: "जैन सामग्री", icon: "/images/jain.jpg", slug: "जैन-सामग्री" },
+  { id: 10, name: "धार्मिक सामग्री", icon: "/images/dharmik.jpg", slug: "धार्मिक-सामग्री" },
+  { id: 11, name: "साड़ियाँ", icon: "/images/shadiya.jpg", slug: "साड़ियाँ" },
+  { id: 12, name: "शाल", icon: "/images/shaal.jpg", slug: "शाल" },
+  { id: 13, name: "टोपी", icon: "/images/cap.jpg", slug: "टोपी" }
 ];
 
 const CategoriesSection = () => {

@@ -6,7 +6,7 @@ const MainContact = () => {
   const phoneNumber = "+919770319418";
   const whatsappNumber = "+919770319418";
   const emailAddress = "bulk@chunavpracharsamagri.com";
-  const address = "संबंधित फर्म: ऋषभ सप्लायर (झाबुआ), आदिनाथ सप्लायर (मंदसौर), आदिनाथ फ्लैग मैन्युफैक्चरर & सप्लायर्स (जावरा)";
+  const address = "संपूर्ण भारत में थोक सप्लाई एवं कस्टम प्रिंटिंग सेवा (All India Delivery)";
 
   const [formData, setFormData] = useState({
     name: "",

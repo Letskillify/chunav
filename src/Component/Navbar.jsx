@@ -14,7 +14,7 @@ const MarqueeTicker = () => {
     "चुनाव कैप और टी-शर्ट",
     "चुनाव में उपयोगी सामग्री",
     "कस्टम प्रिंटिंग सेवा",
-    "राजस्थान विशेष कॉम्बो पैक्स"
+    "संपूर्ण भारत में डिलीवरी"
   ];
 
   const trackRef = useRef(null);
@@ -96,7 +96,7 @@ export default function ElectionNavbar() {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
           <div className="flex items-center gap-2">
             <span className="bg-white/20 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider">NEW</span>
-            <span className="font-semibold tracking-wide">राजस्थान नगर निकाय एवं पंचायती राज चुनाव 2026</span>
+            <span className="font-semibold tracking-wide">संपूर्ण भारत चुनाव प्रचार सामग्री एवं कस्टम प्रिंटिंग सेवा</span>
           </div>
           <div className="flex flex-wrap justify-center items-center gap-x-6 gap-y-1">
             <span className="flex items-center gap-1.5"><FiTruck className="text-amber-200" /> सुपरफास्ट एक्सप्रेस डिलीवरी</span>

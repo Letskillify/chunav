@@ -15,29 +15,10 @@ const AboutUs = () => {
       "url": "https://www.chunavpracharsamagri.com/",
       "logo": "https://www.chunavpracharsamagri.com/images/logo.jpg",
       "telephone": "+91-9770319418",
-      "address": [
-        {
-          "@type": "PostalAddress",
-          "streetAddress": "गौशाला रोड",
-          "addressLocality": "जावरा",
-          "addressRegion": "मध्य प्रदेश",
-          "addressCountry": "India"
-        },
-        {
-          "@type": "PostalAddress",
-          "streetAddress": "M.I.T. रोड",
-          "addressLocality": "मंदसौर",
-          "addressRegion": "मध्य प्रदेश",
-          "addressCountry": "India"
-        },
-        {
-          "@type": "PostalAddress",
-          "streetAddress": "राजवाड़ा चौक",
-          "addressLocality": "झाबुआ",
-          "addressRegion": "मध्य प्रदेश",
-          "addressCountry": "India"
-        }
-      ]
+      "address": {
+        "@type": "PostalAddress",
+        "addressCountry": "India"
+      }
     }
   };
 
@@ -46,7 +27,7 @@ const AboutUs = () => {
       <SEO
         title="हमारे बारे में | चुनाव प्रचार सामग्री कंपनी - आदिनाथ फ्लैग मैन्युफैक्चर"
         description="हम 15 वर्षों के अनुभव के साथ भारत की अग्रणी चुनाव प्रचार सामग्री कंपनी हैं। चुनावों के लिए उच्च गुणवत्ता वाले बैनर, झंडे, पोस्टर और प्रचार किट निर्मित करते हैं।"
-        keywords="चुनाव प्रचार सामग्री कंपनी, आदिनाथ फ्लैग, चुनावी समान निर्माता, झंडे बैनर पोस्टर, राजस्थान मध्यप्रदेश चुनाव प्रचार"
+        keywords="चुनाव प्रचार सामग्री कंपनी, आदिनाथ फ्लैग, चुनावी समान निर्माता, झंडे बैनर पोस्टर, भारत चुनाव प्रचार"
         canonicalUrl="https://www.chunavpracharsamagri.com/about"
         ogImage="https://www.chunavpracharsamagri.com/images/hero_artwork.jpg"
         schemaData={aboutSchema}
@@ -198,59 +179,59 @@ const AboutUs = () => {
               </div>
             </div>
 
-            {/* Two Column Layout for Locations and Firms */}
+            {/* Two Column Layout for National Coverage and Capabilities */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 md:gap-10 mb-8 sm:mb-10 md:mb-12">
-              {/* Locations */}
+              {/* National Coverage */}
               <div>
                 <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mb-3 sm:mb-4 flex items-center">
                   <FaMapMarkerAlt className="text-orange-600 mr-2 text-lg sm:text-xl" />
-                  हमारे मुख्य कार्यक्षेत्र
+                  संपूर्ण भारत में सेवा क्षेत्र
                 </h3>
                 <div className="bg-gray-50 p-4 sm:p-5 md:p-6 rounded-lg sm:rounded-xl">
                   <ul className="space-y-2 sm:space-y-3">
                     <li className="flex items-start">
                       <span className="bg-orange-500 text-white rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center mr-2 sm:mr-3 flex-shrink-0 text-xs sm:text-sm">1</span>
-                      <span className="text-sm sm:text-base">जावरा, मंदसौर (मध्यप्रदेश) - मुख्य कार्यालय</span>
+                      <span className="text-sm sm:text-base">उत्तर एवं मध्य भारत के सभी राज्यों में तेज़ डिलीवरी</span>
                     </li>
                     <li className="flex items-start">
                       <span className="bg-orange-500 text-white rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center mr-2 sm:mr-3 flex-shrink-0 text-xs sm:text-sm">2</span>
-                      <span className="text-sm sm:text-base">दाहोद (गुजरात) - क्षेत्रीय कार्यालय</span>
+                      <span className="text-sm sm:text-base">पश्चिम एवं दक्षिण भारत में थोक चुनाव सामग्री सप्लाई</span>
                     </li>
                     <li className="flex items-start">
                       <span className="bg-orange-500 text-white rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center mr-2 sm:mr-3 flex-shrink-0 text-xs sm:text-sm">3</span>
-                      <span className="text-sm sm:text-base">पटना (बिहार) - क्षेत्रीय कार्यालय</span>
+                      <span className="text-sm sm:text-base">पूर्व एवं पूर्वोत्तर भारत के लिए भरोसेमंद ट्रांसपोर्ट सुविधा</span>
                     </li>
                     <li className="flex items-start">
                       <span className="bg-orange-500 text-white rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center mr-2 sm:mr-3 flex-shrink-0 text-xs sm:text-sm">4</span>
-                      <span className="text-sm sm:text-base">झाबुआ (मध्यप्रदेश) - क्षेत्रीय कार्यालय</span>
+                      <span className="text-sm sm:text-base">ग्राम पंचायत से लेकर लोकसभा चुनाव तक संपूर्ण सप्लाई</span>
                     </li>
                     <li className="flex items-start">
                       <span className="bg-orange-500 text-white rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center mr-2 sm:mr-3 flex-shrink-0 text-xs sm:text-sm">5</span>
-                      <span className="text-sm sm:text-base">पूरे भारत में डिलीवरी सेवा</span>
+                      <span className="text-sm sm:text-base">पूरे भारत में 500+ शहरों में एक्सप्रेस डिलीवरी सेवा</span>
                     </li>
                   </ul>
                 </div>
               </div>
 
-              {/* Firms */}
+              {/* Divisions & Services */}
               <div>
                 <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mb-3 sm:mb-4 flex items-center">
                   <FaRibbon className="text-orange-600 mr-2 text-lg sm:text-xl" />
-                  सम्बंधित फर्में
+                  हमारी प्रमुख इकाइयाँ एवं सेवाएं
                 </h3>
                 <div className="bg-gray-50 p-4 sm:p-5 md:p-6 rounded-lg sm:rounded-xl">
                   <ul className="space-y-2 sm:space-y-3">
                     <li className="flex items-start">
                       <span className="bg-orange-500 text-white rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center mr-2 sm:mr-3 flex-shrink-0 text-xs sm:text-sm">1</span>
-                      <span className="text-sm sm:text-base">ऋषभ सप्लायर, राजवाड़ा चौक, झाबुआ</span>
+                      <span className="text-sm sm:text-base">आदिनाथ फ्लैग मैन्युफैक्चरर &amp; सप्लायर्स (फ्लैग एवं प्रचार सामग्री निर्माण)</span>
                     </li>
                     <li className="flex items-start">
                       <span className="bg-orange-500 text-white rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center mr-2 sm:mr-3 flex-shrink-0 text-xs sm:text-sm">2</span>
-                      <span className="text-sm sm:text-base">आदिनाथ सप्लायर, M.I.T. रोड, मंदसौर</span>
+                      <span className="text-sm sm:text-base">कस्टम ग्राफिक डिज़ाइन एवं हाई-क्वालिटी प्रिंटिंग स्टूडियो</span>
                     </li>
                     <li className="flex items-start">
                       <span className="bg-orange-500 text-white rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center mr-2 sm:mr-3 flex-shrink-0 text-xs sm:text-sm">3</span>
-                      <span className="text-sm sm:text-base">आदिनाथ फ्लैग मैन्युफैक्चर & सप्लायर्स, गौशाला रोड, जावरा</span>
+                      <span className="text-sm sm:text-base">ऋषभ एवं आदिनाथ थोक सप्लाई विभाग (अखिल भारतीय वितरण)</span>
                     </li>
                   </ul>
                 </div>

@@ -83,20 +83,20 @@ export default function ContactUs() {
                 </div>
                 <div>
                   <span className="text-xs font-bold text-white/80 block">Email Us</span>
-                  <span className="text-sm sm:text-base font-black text-white block">info@jainstore.com</span>
+                  <span className="text-sm sm:text-base font-black text-white block">chunavpracharsamagri@gmail.com</span>
                 </div>
               </div>
 
               {/* Visit Us */}
-              <div className="flex items-center gap-4 pb-3.5 border-b border-white/15">
+              {/* <div className="flex items-center gap-4 pb-3.5 border-b border-white/15">
                 <div className="w-11 h-11 rounded-full bg-white text-[#D83A00] shadow-md flex items-center justify-center shrink-0">
                   <FiMapPin size={20} className="stroke-[2.2]" />
                 </div>
                 <div>
                   <span className="text-xs font-bold text-white/80 block">Visit Us</span>
-                  <span className="text-sm sm:text-base font-black text-white block">123 Jain Street, Mumbai, India</span>
+                  <span className="text-sm sm:text-base font-black text-white block">Pan India Bulk Supply & Express Delivery</span>
                 </div>
-              </div>
+              </div> */}
 
               {/* WhatsApp Us */}
               <div className="flex items-center gap-4 pb-3.5">

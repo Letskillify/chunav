@@ -10,7 +10,7 @@ export default function BlogList() {
       title: "चुनाव प्रचार सामग्री क्यों जरूरी है?",
       description:
         "पोस्टर, बैनर, झंडे और प्रचार वाहन चुनाव प्रचार को और प्रभावी बनाते हैं। जानिए क्यों ये सामग्री जरूरी है।",
-      date: "1 सितम्बर 2024",
+      date: "1 सितम्बर",
       author: "आदित्यम् फ्लेग टीम",
       iconType: "file",
       waveColor: "from-orange-100/60 to-amber-50/20",
@@ -21,7 +21,7 @@ export default function BlogList() {
       title: "बैनर और पोस्टर छपवाने के 5 अहम टिप्स",
       description:
         "सही रंग, टेक्स्ट, साइज और प्रिंटिंग क्वालिटी चुनाव बैनर और पोस्टर को आकर्षक बनाते हैं।",
-      date: "25 अगस्त 2024",
+      date: "25 अगस्त",
       author: "डिजाइन टीम",
       iconType: "image",
       waveColor: "from-emerald-100/60 to-teal-50/20",
@@ -32,7 +32,7 @@ export default function BlogList() {
       title: "लाउडस्पीकर और साउंड सिस्टम का महत्व",
       description:
         "चुनाव प्रचार में साउंड सिस्टम और लाउडस्पीकर क्यों जरूरी हैं और उनके फायदे क्या हैं, पढ़ें विस्तार से।",
-      date: "10 अगस्त 2024",
+      date: "10 अगस्त",
       author: "तकनीकी टीम",
       iconType: "audio",
       waveColor: "from-orange-100/60 to-amber-50/20",
@@ -43,7 +43,7 @@ export default function BlogList() {
       title: "चुनावी टी-शर्ट और कैप से प्रचार का नया अंदाज",
       description:
         "टी-शर्ट और कैप पहनकर समर्थक एकता और पहचान का संदेश देते हैं। जानें इसके फायदे।",
-      date: "5 अगस्त 2024",
+      date: "5 अगस्त",
       author: "प्रचार सामग्री टीम",
       iconType: "file",
       waveColor: "from-emerald-100/60 to-teal-50/20",
@@ -54,7 +54,7 @@ export default function BlogList() {
       title: "झंडे और होर्डिंग से कैसे बढ़ता है प्रभाव",
       description:
         "बड़े आकार के झंडे और होर्डिंग दूर से भी लोगों को आकर्षित करते हैं और प्रचार को प्रभावी बनाते हैं।",
-      date: "28 जुलाई 2024",
+      date: "28 जुलाई",
       author: "मार्केटिंग टीम",
       iconType: "image",
       waveColor: "from-orange-100/60 to-amber-50/20",
@@ -92,8 +92,8 @@ export default function BlogList() {
   return (
     <>
       <SEO
-        title="चुनाव प्रचार ब्लॉग | रणनीतियाँ, टिप्स और प्रचार गाइड्स 2026"
-        description="चुनाव प्रचार से जुड़ी नवीनतम रणनीतियाँ, बैनर प्रिंटिंग गाइड्स, साउंड सिस्टम टिप्स और 2026 निकाय चुनावों के लिए प्रचार आइडिया पढ़ें।"
+        title="चुनाव प्रचार ब्लॉग | रणनीतियाँ, टिप्स और प्रचार गाइड्स"
+        description="चुनाव प्रचार से जुड़ी नवीनतम रणनीतियाँ, बैनर प्रिंटिंग गाइड्स, साउंड सिस्टम टिप्स और संपूर्ण भारत के चुनाव अभियानों के लिए प्रचार आइडिया पढ़ें।"
         keywords="चुनाव ब्लॉग, प्रचार रणनीति, चुनाव प्रचार टिप्स, बैनर पोस्टर गाइड्स, चुनावी टी-शर्ट आइडिया"
         canonicalUrl="https://www.chunavpracharsamagri.com/blog"
         ogImage="https://www.chunavpracharsamagri.com/images/hero_artwork.jpg"

@@ -5,37 +5,31 @@ const bestSellerProducts = [
   {
     id: 1,
     name: "BJP झंडा",
-    price: "₹25/- से शुरू",
     image: "/images/bestseller_bjp_flag.png"
   },
   {
     id: 2,
     name: "चुनाव बैनर",
-    price: "₹120/- से शुरू",
     image: "/images/bestseller_election_banner.png"
   },
   {
     id: 3,
     name: "चुनाव स्टिकर",
-    price: "₹50/- से शुरू",
     image: "/images/bestseller_election_sticker.png"
   },
   {
     id: 4,
     name: "चुनाव टोपी",
-    price: "₹18/- से शुरू",
     image: "/images/bestseller_election_cap.png"
   },
   {
     id: 5,
     name: "चुनाव टी-शर्ट",
-    price: "₹95/- से शुरू",
     image: "/images/bestseller_election_tshirt.png"
   },
   {
     id: 6,
     name: "चुनाव दुपट्टा",
-    price: "₹35/- से शुरू",
     image: "/images/bestseller_election_dupatta.png"
   }
 ];
@@ -43,8 +37,8 @@ const bestSellerProducts = [
 const BestSeller = () => {
   const navigate = useNavigate();
 
-  const handleBuy = (productName, price) => {
-    const message = `नमस्ते, मैं बेस्ट सेलर उत्पाद "${productName}" (${price}) के संबंध में ऑर्डर देना चाहता हूँ।`;
+  const handleBuy = (productName) => {
+    const message = `नमस्ते, मैं बेस्ट सेलर उत्पाद "${productName}" के संबंध में ऑर्डर देना चाहता हूँ।`;
     window.open(`https://wa.me/919770319418?text=${encodeURIComponent(message)}`, "_blank");
   };
 
@@ -103,19 +97,16 @@ const BestSeller = () => {
                 />
               </div>
 
-              {/* Title & Price */}
+              {/* Title */}
               <div className="w-full mb-3">
                 <h3 className="text-xs sm:text-sm font-black text-[#1F2937] leading-snug">
                   {p.name}
                 </h3>
-                <p className="text-xs sm:text-sm font-extrabold text-[#1F2937] mt-0.5">
-                  {p.price}
-                </p>
               </div>
 
               {/* Buy Button */}
               <button 
-                onClick={() => handleBuy(p.name, p.price)}
+                onClick={() => handleBuy(p.name)}
                 className="w-full bg-[#FF5A00] hover:bg-[#FF4500] text-white font-extrabold text-xs sm:text-sm py-2 rounded-xl transition-colors shadow-xs"
               >
                 अभी खरीदें

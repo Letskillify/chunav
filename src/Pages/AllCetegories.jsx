@@ -63,8 +63,8 @@ const AllCategories = () => {
       : "विभिन्न चुनावी श्रेणियों से चुनें — पार्टी झंडे, बैनर, पोस्टर, प्रचार टी-शर्ट्स, टोपी और प्रचार किट सीधे फैक्ट्री से मंगवाएं।";
 
     const seoKeywords = selectedCategory
-      ? `${formattedCategoryName} प्रचार सामग्री, ${formattedCategoryName} झंडा, ${formattedCategoryName} बैनर, चुनाव 2026, चुनावी सामान`
-      : "चुनाव श्रेणियाँ, चुनाव बैनर, पार्टी झंडे, प्रचार सामग्री, चुनावी टोपी, सरपंच चुनाव किट";
+      ? `${formattedCategoryName} प्रचार सामग्री, ${formattedCategoryName} झंडा, ${formattedCategoryName} बैनर, चुनाव प्रचार, चुनावी सामान`
+      : "चुनाव श्रेणियाँ, चुनाव बैनर, पार्टी झंडे, प्रचार सामग्री, चुनावी टोपी, चुनाव किट";
 
     const canonicalUrl = selectedCategory
       ? `https://www.chunavpracharsamagri.com/categories/${encodeURIComponent(selectedCategory)}`
@@ -228,16 +228,11 @@ const AllCategories = () => {
                                                 product.image ||
                                                 "/placeholder-image.jpg"
                                             }
-                                            alt={`${product.name || "उत्पाद"} - 2026 चुनाव प्रचार सामग्री`}
+                                            alt={`${product.name || "उत्पाद"} - चुनाव प्रचार सामग्री`}
                                             style={{ imageRendering: "-webkit-optimize-contrast" }}
                                             className="w-full h-48 sm:h-52 md:h-60 object-cover transition-transform duration-300 hover:scale-105 cursor-pointer contrast-[1.12] brightness-[1.08] saturate-[1.25]"
                                             onClick={() => handleProductPopup(product)}
                                         />
-                                        {product.price && (
-                                            <div className="absolute top-2 right-2 bg-blue-600 text-white px-2 py-1 rounded text-xs sm:text-sm font-semibold">
-                                                {product.price} ₹
-                                            </div>
-                                        )}
                                     </div>
 
                                     <div className="p-3 sm:p-4">

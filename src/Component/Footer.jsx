@@ -4,11 +4,11 @@ import { FaWhatsapp, FaFacebook, FaTwitter, FaInstagram, FaPhone } from "react-i
 import { FiMail, FiMapPin, FiCheckCircle } from "react-icons/fi";
 
 const Footer = () => {
-  const branches = [
-    { name: "Jaora (जावरा)", address: "आदिनाथ फ्लैग मैन्युफैक्चरर & सप्लायर्स, जावरा (म.प्र.)" },
-    { name: "Mandsaur (मंदसौर)", address: "आदिनाथ सप्लायर, मंदसौर (म.प्र.)" },
-    { name: "Dahod (दाहोद)", address: "ऋषभ सप्लायर, दाहोद (गुजरात)" },
-    { name: "Patna (पटना)", address: "ऋषभ सप्लायर, पटना (बिहार)" }
+  const serviceAreas = [
+    { name: "उत्तर एवं मध्य भारत", address: "सुपरफास्ट एक्सप्रेस ट्रांसपोर्ट एवं कूरियर सुविधा" },
+    { name: "पश्चिम एवं दक्षिण भारत", address: "सभी राज्यों में थोक व कस्टम ऑर्डर सप्लाई" },
+    { name: "पूर्व एवं पूर्वोत्तर भारत", address: "समय पर सुरक्षित एवं भरोसेमंद डिलीवरी" },
+    { name: "सीधे फैक्ट्री से सप्लाई", address: "आदिनाथ फ्लैग मैन्युफैक्चरर & सप्लायर्स (Pan India)" }
   ];
 
   return (
@@ -61,11 +61,11 @@ const Footer = () => {
           </ul>
         </div>
 
-        {/* Branches */}
+        {/* National Service Areas */}
         <div>
-          <h3 className="text-lg font-extrabold mb-6">हमारी शाखाएं (Branches)</h3>
+          <h3 className="text-lg font-extrabold mb-6">राष्ट्रीय सेवा क्षेत्र (Pan India)</h3>
           <ul className="space-y-4 text-xs font-semibold text-gray-300">
-            {branches.map((b, idx) => (
+            {serviceAreas.map((b, idx) => (
               <li key={idx} className="flex gap-2">
                 <FiMapPin className="text-[#FF5A00] shrink-0 mt-0.5" />
                 <div>
@@ -81,8 +81,8 @@ const Footer = () => {
 
       {/* Bottom Footer Info Bar */}
       <div className="max-w-7xl mx-auto px-4 mt-16 pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-400 font-medium">
-        <p>© 2026 चुनाव प्रचार सामग्री. सर्वाधिकार सुरक्षित।</p>
-        <p>ऋषभ सप्लायर (झाबुआ) • आदिनाथ सप्लायर (मंदसौर) • आदिनाथ फ्लैग मैन्युफैक्चरर & सप्लायर्स (जावरा)</p>
+        <p>© चुनाव प्रचार सामग्री. सर्वाधिकार सुरक्षित।</p>
+        <p>संपूर्ण भारत में थोक चुनाव प्रचार सामग्री निर्माता एवं सप्लायर</p>
         <div className="flex gap-6">
           <Link to="/about" className="hover:text-white transition">Privacy Policy</Link>
           <Link to="/about" className="hover:text-white transition">Terms & Conditions</Link>

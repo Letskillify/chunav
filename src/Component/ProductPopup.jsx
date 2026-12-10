@@ -79,14 +79,8 @@ const ProductPopup = ({ product, isOpen, onClose }) => {
           </h3>
           
           {product.description && (
-            <p className="text-gray-600 text-sm mb-4 leading-relaxed">
+            <p className="text-gray-600 text-sm mb-6 leading-relaxed">
               {product.description}
-            </p>
-          )}
-          
-          {product.price && (
-            <p className="text-xl sm:text-2xl font-bold text-orange-600 mb-6">
-              ₹{product.price}
             </p>
           )}
 
