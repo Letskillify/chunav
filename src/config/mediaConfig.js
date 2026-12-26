@@ -4,13 +4,20 @@
  */
 
 export const CLOUDINARY_CONFIG = {
-  cloudName: import.meta.env?.VITE_CLOUDINARY_CLOUD_NAME || "dp3nm0gjy",
-  uploadPreset: import.meta.env?.VITE_CLOUDINARY_UPLOAD_PRESET || "Chunnav",
-  signedEndpoint: import.meta.env?.VITE_CLOUDINARY_SIGN_ENDPOINT || "",
+  cloudName: import.meta.env?.VITE_CLOUDINARY_CLOUD_NAME || "",
+  uploadPreset: import.meta.env?.VITE_CLOUDINARY_UPLOAD_PRESET || "",
+  signedEndpoint: import.meta.env?.VITE_CLOUDINARY_SIGN_ENDPOINT ?? "/api/cloudinary-sign",
+  strictSigned: import.meta.env?.VITE_CLOUDINARY_STRICT_SIGNED === "true",
   get imageUploadUrl() {
+    if (!this.cloudName) {
+      throw new Error("Missing VITE_CLOUDINARY_CLOUD_NAME environment variable.");
+    }
     return `https://api.cloudinary.com/v1_1/${this.cloudName}/image/upload`;
   },
   get videoUploadUrl() {
+    if (!this.cloudName) {
+      throw new Error("Missing VITE_CLOUDINARY_CLOUD_NAME environment variable.");
+    }
     return `https://api.cloudinary.com/v1_1/${this.cloudName}/video/upload`;
   },
 };
@@ -25,7 +32,7 @@ export const IMAGE_CONTEXT_PRESETS = {
     maxOptimizedSizeMB: 1.5,
     minWidth: 200,
     minHeight: 200,
-    generateThumbnail: true,
+    generateThumbnail: false,
     thumbnailWidth: 220,
     folder: "chunav/products",
   },
@@ -38,7 +45,7 @@ export const IMAGE_CONTEXT_PRESETS = {
     maxOptimizedSizeMB: 1.5,
     minWidth: 200,
     minHeight: 200,
-    generateThumbnail: true,
+    generateThumbnail: false,
     thumbnailWidth: 220,
     folder: "chunav/products/gallery",
   },
@@ -51,7 +58,7 @@ export const IMAGE_CONTEXT_PRESETS = {
     maxOptimizedSizeMB: 0.6,
     minWidth: 100,
     minHeight: 100,
-    generateThumbnail: true,
+    generateThumbnail: false,
     thumbnailWidth: 200,
     folder: "chunav/categories",
   },
@@ -77,7 +84,7 @@ export const IMAGE_CONTEXT_PRESETS = {
     maxOptimizedSizeMB: 1.2,
     minWidth: 250,
     minHeight: 180,
-    generateThumbnail: true,
+    generateThumbnail: false,
     thumbnailWidth: 220,
     folder: "chunav/promotional",
   },
@@ -90,7 +97,7 @@ export const IMAGE_CONTEXT_PRESETS = {
     maxOptimizedSizeMB: 1.0,
     minWidth: 300,
     minHeight: 180,
-    generateThumbnail: true,
+    generateThumbnail: false,
     thumbnailWidth: 240,
     folder: "chunav/blogs",
   },
@@ -135,15 +142,15 @@ export const VIDEO_CONFIG = {
 };
 
 export const DELIVERY_VARIANTS = {
-  thumbnail: { width: 200, quality: "auto", crop: "limit", dpr: "auto" },
-  adminPreview: { width: 200, quality: "auto", crop: "limit", dpr: "auto" },
-  categoryIcon: { width: 250, quality: "auto", crop: "limit", dpr: "auto" },
-  card: { width: 450, quality: "auto", crop: "limit", dpr: "auto" },
-  blogCard: { width: 500, quality: "auto", crop: "limit", dpr: "auto" },
-  detail: { width: 1100, quality: "auto", crop: "limit", dpr: "auto" },
-  blogDetail: { width: 1100, quality: "auto", crop: "limit", dpr: "auto" },
-  heroMobile: { width: 760, quality: "auto", crop: "limit", dpr: "auto" },
-  heroDesktop: { width: 1600, quality: "auto", crop: "limit", dpr: "auto" },
+  thumbnail: { width: 200, quality: "auto:eco", crop: "limit", dpr: false },
+  adminPreview: { width: 200, quality: "auto:eco", crop: "limit", dpr: false },
+  categoryIcon: { width: 250, quality: "auto:eco", crop: "limit", dpr: false },
+  card: { width: 450, quality: "auto:eco", crop: "limit", dpr: false },
+  blogCard: { width: 500, quality: "auto:eco", crop: "limit", dpr: false },
+  detail: { width: 1100, quality: "auto", crop: "limit", dpr: false },
+  blogDetail: { width: 1100, quality: "auto", crop: "limit", dpr: false },
+  heroMobile: { width: 760, quality: "auto", crop: "limit", dpr: false },
+  heroDesktop: { width: 1400, quality: "auto", crop: "limit", dpr: false },
   blur: { width: 32, quality: "auto:low", crop: "limit", effect: "blur:400", dpr: false },
 };
 

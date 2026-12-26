@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="vipBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A2D62"/>
+      <stop offset="100%" stop-color="#1E40AF"/>
+    </linearGradient>
+    <linearGradient id="vipGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <circle cx="100" cy="100" r="98" fill="url(#vipBg)" stroke="url(#vipGold)" stroke-width="6"/>
+  <circle cx="100" cy="100" r="84" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-dasharray="6 4"/>
+
+  <!-- Crown / Emblem -->
+  <path d="M58 76 L72 48 L100 66 L128 48 L142 76 Z" fill="url(#vipGold)"/>
+  <rect x="58" y="79" width="84" height="8" rx="4" fill="#FDE047"/>
+
+  <text x="100" y="128" font-family="Arial, sans-serif" font-weight="900" font-size="40" fill="#FFFFFF" text-anchor="middle" letter-spacing="3">VIP</text>
+  <rect x="42" y="140" width="116" height="26" rx="13" fill="#FF5A00"/>
+  <text x="100" y="158" font-family="Arial, sans-serif" font-weight="800" font-size="14" fill="#FFFFFF" text-anchor="middle" letter-spacing="1">VIP KHES</text>
+</svg>

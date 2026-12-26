@@ -4,7 +4,7 @@ import SEO from "../Component/SEO";
 import OptimizedImage from "../Component/OptimizedImage";
 import { FiCalendar, FiUser, FiFileText, FiImage, FiVolume2, FiBookOpen } from "react-icons/fi";
 
-export default function BlogList() {
+export default function BlogList({ embedded = false }) {
   const blogData = [
     {
       id: 1,
@@ -15,7 +15,7 @@ export default function BlogList() {
       author: "आदित्यम् फ्लेग टीम",
       iconType: "file",
       waveColor: "from-orange-100/60 to-amber-50/20",
-      image: "/images/blog_card_1.jpg",
+      image: "/images/optimized/blog_card_1.webp",
     },
     {
       id: 2,
@@ -26,7 +26,7 @@ export default function BlogList() {
       author: "डिजाइन टीम",
       iconType: "image",
       waveColor: "from-emerald-100/60 to-teal-50/20",
-      image: "/images/blog_card_2.jpg",
+      image: "/images/optimized/blog_card_2.webp",
     },
     {
       id: 3,
@@ -37,7 +37,7 @@ export default function BlogList() {
       author: "तकनीकी टीम",
       iconType: "audio",
       waveColor: "from-orange-100/60 to-amber-50/20",
-      image: "/images/blog_card_3.jpg",
+      image: "/images/optimized/blog_card_3.webp",
     },
     {
       id: 4,
@@ -48,7 +48,7 @@ export default function BlogList() {
       author: "प्रचार सामग्री टीम",
       iconType: "file",
       waveColor: "from-emerald-100/60 to-teal-50/20",
-      image: "/images/bestseller_election_tshirt.png",
+      image: "/images/optimized/bestseller_election_tshirt.webp",
     },
     {
       id: 5,
@@ -59,7 +59,7 @@ export default function BlogList() {
       author: "मार्केटिंग टीम",
       iconType: "image",
       waveColor: "from-orange-100/60 to-amber-50/20",
-      image: "/images/bestseller_bjp_flag.png",
+      image: "/images/optimized/bestseller_bjp_flag.webp",
     },
   ];
 
@@ -92,14 +92,16 @@ export default function BlogList() {
 
   return (
     <>
-      <SEO
-        title="चुनाव प्रचार ब्लॉग | रणनीतियाँ, टिप्स और प्रचार गाइड्स"
-        description="चुनाव प्रचार से जुड़ी नवीनतम रणनीतियाँ, बैनर प्रिंटिंग गाइड्स, साउंड सिस्टम टिप्स और संपूर्ण भारत के चुनाव अभियानों के लिए प्रचार आइडिया पढ़ें।"
-        keywords="चुनाव ब्लॉग, प्रचार रणनीति, चुनाव प्रचार टिप्स, बैनर पोस्टर गाइड्स, चुनावी टी-शर्ट आइडिया"
-        canonicalUrl="https://www.chunavpracharsamagri.com/blog"
-        ogImage="https://www.chunavpracharsamagri.com/images/hero_artwork.jpg"
-        schemaData={blogSchema}
-      />
+      {!embedded && (
+        <SEO
+          title="चुनाव प्रचार ब्लॉग | रणनीतियाँ, टिप्स और प्रचार गाइड्स"
+          description="चुनाव प्रचार से जुड़ी नवीनतम रणनीतियाँ, बैनर प्रिंटिंग गाइड्स, साउंड सिस्टम टिप्स और संपूर्ण भारत के चुनाव अभियानों के लिए प्रचार आइडिया पढ़ें।"
+          keywords="चुनाव ब्लॉग, प्रचार रणनीति, चुनाव प्रचार टिप्स, बैनर पोस्टर गाइड्स, चुनावी टी-शर्ट आइडिया"
+          canonicalUrl="https://www.chunavpracharsamagri.com/blog"
+          ogImage="https://www.chunavpracharsamagri.com/images/hero_artwork.jpg"
+          schemaData={blogSchema}
+        />
+      )}
 
       <section className="py-16 px-4 bg-[#FDFBF7] relative overflow-hidden border-b border-gray-100">
         
@@ -165,7 +167,7 @@ export default function BlogList() {
                         variant="blogCard"
                         width={500}
                         height={260}
-                        fallbackSrc="/images/blog_card_1.jpg"
+                        fallbackSrc="/images/optimized/blog_card_1.webp"
                         alt={`${blog.title} - चुनाव प्रचार ब्लॉग`}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />

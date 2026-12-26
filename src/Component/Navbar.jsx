@@ -117,7 +117,7 @@ export default function ElectionNavbar() {
           {/* Logo / Brand */}
           <Link to="/" className="flex items-center gap-3 shrink-0">
             <img 
-              src="/images/logo.jpg" 
+              src="/images/optimized/logo.webp" 
               width={48}
               height={48}
               decoding="async"

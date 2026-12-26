@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { db } from "../Firebase";
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 import { FiChevronLeft, FiChevronRight, FiShoppingCart } from "react-icons/fi";
 import ProductPopup from "../Component/ProductPopup";
@@ -12,35 +12,35 @@ const defaultArrivals = [
     name: "BJP पार्टी झंडा",
     category: "ध्वज / झंडे",
     badge: "नया",
-    image: "/images/bestseller_bjp_flag.png"
+    image: "/images/optimized/bestseller_bjp_flag.webp"
   },
   {
     id: "arr-2",
     name: "कस्टम प्रमोशन किट",
     category: "प्रचार किट",
     badge: "नया",
-    image: "/images/bestseller_election_banner.png"
+    image: "/images/optimized/bestseller_election_banner.webp"
   },
   {
     id: "arr-3",
     name: "पार्टी कैप (टाई कलर)",
     category: "हेडगियर",
     badge: "नया",
-    image: "/images/bestseller_election_cap.png"
+    image: "/images/optimized/bestseller_election_cap.webp"
   },
   {
     id: "arr-4",
     name: "बैज / पट्टा",
     category: "पहचान / एक्सेसरीज",
     badge: "नया",
-    image: "/images/bestseller_election_dupatta.png"
+    image: "/images/optimized/bestseller_election_dupatta.webp"
   },
   {
     id: "arr-5",
     name: "पार्टी टी-शर्ट",
     category: "पहचान",
     badge: "नया",
-    image: "/images/bestseller_election_tshirt.png"
+    image: "/images/optimized/bestseller_election_tshirt.webp"
   }
 ];
 
@@ -53,16 +53,52 @@ const NewArrivals = () => {
   const sliderRef = useRef(null);
 
   useEffect(() => {
-    const unsub = onSnapshot(collection(db, "products"), (snapshot) => {
-      const allProducts = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-      setDbProducts(allProducts.filter((p) => p.isNewArrival));
-    }, () => {
-      // Fallback on error
-    });
-    return () => unsub();
+    let active = true;
+
+    async function loadNewArrivals() {
+      try {
+        const orderedQuery = query(
+          collection(db, "products"),
+          where("isNewArrival", "==", true),
+          orderBy("createdAt", "desc"),
+          limit(10)
+        );
+        let snap = await getDocs(orderedQuery);
+
+        // If composite index isn't built yet or legacy docs lack createdAt, fall back to single-field equality query with limit(10)
+        if (snap.empty) {
+          const fallbackQuery = query(
+            collection(db, "products"),
+            where("isNewArrival", "==", true),
+            limit(10)
+          );
+          snap = await getDocs(fallbackQuery);
+        }
+
+        if (active) {
+          setDbProducts(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        }
+      } catch {
+        try {
+          const fallbackQuery = query(
+            collection(db, "products"),
+            where("isNewArrival", "==", true),
+            limit(10)
+          );
+          const snap = await getDocs(fallbackQuery);
+          if (active) {
+            setDbProducts(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+          }
+        } catch {
+          // Keep defaultArrivals fallback gracefully
+        }
+      }
+    }
+
+    loadNewArrivals();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const productsToDisplay = dbProducts.length > 0 ? dbProducts : defaultArrivals;
@@ -143,7 +179,7 @@ const NewArrivals = () => {
             className="flex gap-4 sm:gap-5 overflow-x-auto scrollbar-hide py-3 px-1 scroll-smooth"
           >
             {productsToDisplay.map((p) => {
-              const imgSrc = p.image || (p.imageUrls && p.imageUrls.length > 0 ? p.imageUrls[0] : p.imageUrl) || "https://images.unsplash.com/photo-1540910419892-4a36d2c3266c?q=80&w=400";
+              const imgSrc = p.image || (p.imageUrls && p.imageUrls.length > 0 ? p.imageUrls[0] : p.imageUrl) || "/images/optimized/bestseller_bjp_flag.webp";
               
               return (
                 <div 
@@ -166,7 +202,7 @@ const NewArrivals = () => {
                         variant="card"
                         width={450}
                         height={240}
-                        fallbackSrc="/images/bestseller_bjp_flag.png"
+                        fallbackSrc="/images/optimized/bestseller_bjp_flag.webp"
                         alt={`${p.name} - नया चुनाव प्रचार सामग्री उत्पाद`} 
                         className="w-full h-full object-contain relative z-10 filter drop-shadow-md group-hover:scale-105 transition-transform duration-300"
                       />

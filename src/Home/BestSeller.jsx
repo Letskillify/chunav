@@ -6,32 +6,32 @@ const bestSellerProducts = [
   {
     id: 1,
     name: "BJP झंडा",
-    image: "/images/bestseller_bjp_flag.png"
+    image: "/images/optimized/bestseller_bjp_flag.webp"
   },
   {
     id: 2,
     name: "चुनाव बैनर",
-    image: "/images/bestseller_election_banner.png"
+    image: "/images/optimized/bestseller_election_banner.webp"
   },
   {
     id: 3,
     name: "चुनाव स्टिकर",
-    image: "/images/bestseller_election_sticker.png"
+    image: "/images/optimized/bestseller_election_sticker.webp"
   },
   {
     id: 4,
     name: "चुनाव टोपी",
-    image: "/images/bestseller_election_cap.png"
+    image: "/images/optimized/bestseller_election_cap.webp"
   },
   {
     id: 5,
     name: "चुनाव टी-शर्ट",
-    image: "/images/bestseller_election_tshirt.png"
+    image: "/images/optimized/bestseller_election_tshirt.webp"
   },
   {
     id: 6,
     name: "चुनाव दुपट्टा",
-    image: "/images/bestseller_election_dupatta.png"
+    image: "/images/optimized/bestseller_election_dupatta.webp"
   }
 ];
 

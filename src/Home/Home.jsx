@@ -1,98 +1,22 @@
-import React, { useEffect, useState } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
-import { db } from "../Firebase";
+import React, { Suspense, lazy } from "react";
+import { useSiteMedia } from "../context/siteMediaStore";
 import Banner from "./Banner";
 import NewArrivals from "./NewArrivals";
 import BestSellers from "./BestSeller";
-import StoreCarousel from "./StoreCarousel";
-import Cte from "./Cte";
-import BlogsPage from "./Blog";
-import ContactUs from "./Contactus";
 import CategoriesSection from "./CetegoriesSection";
-import CustomDesignSection from "./CustomDesignSection";
 import SEO from "../Component/SEO";
 import OptimizedImage from "../Component/OptimizedImage";
 import OptimizedVideo from "../Component/OptimizedVideo";
 import { FaWhatsapp, FaPhone } from "react-icons/fa";
-import { FiChevronUp, FiAward, FiHeart, FiStar } from "react-icons/fi";
+import { FiChevronUp } from "react-icons/fi";
+
+const CustomDesignSection = lazy(() => import("./CustomDesignSection"));
+const Cte = lazy(() => import("./Cte"));
+const BlogsPage = lazy(() => import("./Blog"));
+const ContactUs = lazy(() => import("./Contactus"));
 
 const Home = () => {
-  const [promoMedia, setPromoMedia] = useState({
-    promotionalImageUrl: "",
-    promotionalVideoUrl: "",
-    promotionalVideoPosterUrl: "",
-  });
-
-  useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, "site_media", "homepage"),
-      (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          setPromoMedia({
-            promotionalImageUrl: data.promotionalImageUrl || "",
-            promotionalVideoUrl: data.promotionalVideoUrl || "",
-            promotionalVideoPosterUrl: data.promotionalVideoPosterUrl || "",
-          });
-        }
-      },
-      () => {}
-    );
-    return () => unsub();
-  }, []);
-
-  const triggerBulkCombo = (comboName) => {
-    const message = `नमस्ते, मैं विशेष चुनाव कॉम्बो पैक "${comboName}" के बारे में थोक ऑर्डर जानकारी प्राप्त करना चाहता हूँ।`;
-    window.open(`https://wa.me/919770319418?text=${encodeURIComponent(message)}`, "_blank");
-  };
-
-  const comboPacks = [
-    {
-      name: "सरपंच / वार्ड मेंबर स्टार्टर किट (Starter Kit)",
-      badge: "लोकप्रिय",
-      price: "₹2,499",
-      originalPrice: "₹3,100",
-      items: [
-        "25 चुनावी झंडे (Flags)",
-        "2 बैनर & फ्लेक्स होर्डिंग",
-        "200 प्रचार स्टिकर्स",
-        "25 प्रचार कैप्स (Tops)"
-      ],
-      discount: "20% OFF",
-      popular: false
-    },
-    {
-      name: "नगर परिषद / पंचायत समिति किट (Premium Kit)",
-      badge: "बेस्ट सेलर",
-      price: "₹7,499",
-      originalPrice: "₹10,700",
-      items: [
-        "100 चुनावी झंडे (Flags)",
-        "5 बैनर & फ्लेक्स होर्डिंग",
-        "1000 प्रचार स्टिकर्स",
-        "100 प्रचार कैप्स (Tops)",
-        "10 प्रचार टी-शर्ट्स (T-Shirts)"
-      ],
-      discount: "30% OFF",
-      popular: true
-    },
-    {
-      name: "जिला परिषद व्यापक चुनाव अभियान किट (Bulk Kit)",
-      badge: "धमाका ऑफर",
-      price: "₹15,999",
-      originalPrice: "₹24,600",
-      items: [
-        "250 चुनावी झंडे (Flags)",
-        "10 बैनर & फ्लेक्स होर्डिंग",
-        "2500 प्रचार स्टिकर्स",
-        "250 प्रचार कैप्स (Tops)",
-        "25 प्रचार टी-शर्ट्स (T-Shirts)",
-        "दुपट्टे & स्कार्फ"
-      ],
-      discount: "35% OFF",
-      popular: false
-    }
-  ];
+  const { siteMedia: promoMedia } = useSiteMedia();
 
   const homeSchema = {
     "@context": "https://schema.org",
@@ -149,7 +73,9 @@ const Home = () => {
       <CategoriesSection />
 
       {/* Custom Design Request Form Section */}
-      <CustomDesignSection />
+      <Suspense fallback={<div className="h-96 bg-[#FFFDF9]" />}>
+        <CustomDesignSection />
+      </Suspense>
 
       {/* Special National Combo Packs Section */}
       {/* <div className="py-16 bg-[#FDFBF7] border-b border-gray-100">
@@ -244,13 +170,19 @@ const Home = () => {
       )}
 
       {/* Custom design previews & testimonials */}
-      <Cte />
+      <Suspense fallback={<div className="h-64 bg-[#FDFBF7]" />}>
+        <Cte />
+      </Suspense>
 
       {/* Latest Campaign Strategies Blogs */}
-      <BlogsPage />
+      <Suspense fallback={<div className="h-80 bg-[#FDFBF7]" />}>
+        <BlogsPage embedded={true} />
+      </Suspense>
 
       {/* Easy Contact Forms */}
-      <ContactUs />
+      <Suspense fallback={<div className="h-96 bg-[#F8FAFC]" />}>
+        <ContactUs />
+      </Suspense>
 
       {/* Floating Buttons */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3">

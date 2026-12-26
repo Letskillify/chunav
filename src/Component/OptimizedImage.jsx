@@ -48,7 +48,7 @@ const OptimizedImage = ({
   widths,
   priority = "auto",
   blurPlaceholder = true,
-  fallbackSrc = "/images/bestseller_bjp_flag.png",
+  fallbackSrc = "/images/optimized/bestseller_bjp_flag.webp",
   className = "",
   style = {},
   onError,

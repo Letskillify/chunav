@@ -1,5 +1,6 @@
 import axios from "axios";
 import imageCompression from "browser-image-compression";
+import { getFirebaseAuth } from "../Firebase.js";
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   CLOUDINARY_CONFIG,
@@ -412,16 +413,47 @@ export async function optimizeVideo(file, options = {}) {
   };
 }
 
-async function fetchSignedUploadPayload(resourceType, folder) {
+async function fetchSignedUploadPayload({ resourceType, context, folder, file }) {
   if (!CLOUDINARY_CONFIG.signedEndpoint) return null;
-  const response = await axios.post(CLOUDINARY_CONFIG.signedEndpoint, {
-    resourceType,
-    folder,
-  });
-  return response.data;
+
+  const auth = await getFirebaseAuth();
+  const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+  if (!idToken) {
+    throw new Error("हस्ताक्षरित अपलोड के लिए एडमिन लॉगिन आवश्यक है।");
+  }
+
+  try {
+    const response = await axios.post(
+      CLOUDINARY_CONFIG.signedEndpoint,
+      {
+        resourceType,
+        context,
+        folder,
+        mimeType: file?.type || "",
+        fileSize: file?.size || 0,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      }
+    );
+    return response.data;
+  } catch (err) {
+    const status = err?.response?.status;
+    // Never bypass explicit authentication/authorization rejections
+    if (status === 401 || status === 403 || status === 400) {
+      throw new Error(err?.response?.data?.error || "अधिकृत अपलोड अनुमति अस्वीकृत।");
+    }
+    // In local Vite dev where /api serverless isn't mounted (404/503), allow fallback unless strictSigned is enabled
+    if (!CLOUDINARY_CONFIG.strictSigned && (status === 404 || status === 503 || !status)) {
+      return null;
+    }
+    throw err;
+  }
 }
 
-async function postToCloudinary({ file, resourceType, folder, onUploadProgress }) {
+async function postToCloudinary({ file, resourceType, context, folder, onUploadProgress }) {
   const endpoint =
     resourceType === "video"
       ? CLOUDINARY_CONFIG.videoUploadUrl
@@ -430,16 +462,30 @@ async function postToCloudinary({ file, resourceType, folder, onUploadProgress }
   const formData = new FormData();
   formData.append("file", file);
 
-  const signedPayload = await fetchSignedUploadPayload(resourceType, folder);
+  const signedPayload = await fetchSignedUploadPayload({ resourceType, context, folder, file });
+  let uploadMode = "unsigned-preset";
+
   if (signedPayload && signedPayload.signature) {
+    uploadMode = "signed";
     formData.append("api_key", signedPayload.apiKey);
-    formData.append("timestamp", signedPayload.timestamp);
+    formData.append("timestamp", String(signedPayload.timestamp));
     formData.append("signature", signedPayload.signature);
-    if (signedPayload.eager) formData.append("eager", signedPayload.eager);
+    if (signedPayload.allowedFormats) {
+      formData.append("allowed_formats", signedPayload.allowedFormats);
+    }
+    if (signedPayload.eager) {
+      formData.append("eager", signedPayload.eager);
+    }
+    if (signedPayload.eagerAsync) {
+      formData.append("eager_async", signedPayload.eagerAsync);
+    }
     if (signedPayload.folder || folder) {
       formData.append("folder", signedPayload.folder || folder);
     }
   } else {
+    if (!CLOUDINARY_CONFIG.uploadPreset) {
+      throw new Error("हस्ताक्षरित अपलोड सर्वर उपलब्ध नहीं है और VITE_CLOUDINARY_UPLOAD_PRESET सेट नहीं है।");
+    }
     formData.append("upload_preset", CLOUDINARY_CONFIG.uploadPreset);
     if (folder) {
       formData.append("folder", folder);
@@ -455,7 +501,7 @@ async function postToCloudinary({ file, resourceType, folder, onUploadProgress }
     },
   });
 
-  return response.data;
+  return { ...response.data, _uploadMode: uploadMode };
 }
 
 /**
@@ -500,6 +546,7 @@ export async function uploadOptimizedMedia(file, options = {}) {
           const thumbData = await postToCloudinary({
             file: videoResult.thumbnail.file,
             resourceType: "image",
+            context: "thumbnail",
             folder: IMAGE_CONTEXT_PRESETS.thumbnail.folder,
           });
           thumbnailUrl = buildOptimizedImageUrl(thumbData.secure_url, {
@@ -514,6 +561,7 @@ export async function uploadOptimizedMedia(file, options = {}) {
       const uploadedVideo = await postToCloudinary({
         file: videoResult.file,
         resourceType: "video",
+        context,
         folder: options.folder || VIDEO_CONFIG.folder,
         onUploadProgress: (pct) => onProgress?.(25 + Math.round(pct * 0.75)),
       });
@@ -569,6 +617,7 @@ export async function uploadOptimizedMedia(file, options = {}) {
         const thumbUpload = await postToCloudinary({
           file: thumb.file,
           resourceType: "image",
+          context: "thumbnail",
           folder: IMAGE_CONTEXT_PRESETS.thumbnail.folder,
         });
         thumbnailUrl = buildOptimizedImageUrl(thumbUpload.secure_url, { variant: "thumbnail" });
@@ -581,6 +630,7 @@ export async function uploadOptimizedMedia(file, options = {}) {
     const uploaded = await postToCloudinary({
       file: compressed.file,
       resourceType: "image",
+      context,
       folder: options.folder || preset.folder,
       onUploadProgress: (pct) => onProgress?.(35 + Math.round(pct * 0.65)),
     });

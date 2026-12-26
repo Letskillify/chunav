@@ -41,7 +41,7 @@ const ProductPopup = ({ product, isOpen, onClose }) => {
   const galleryImages =
     product.imageUrls && product.imageUrls.length > 0
       ? product.imageUrls
-      : [product.imageUrl || product.image || "/images/bestseller_bjp_flag.png"];
+      : [product.imageUrl || product.image || "/images/optimized/bestseller_bjp_flag.webp"];
   const activeImageUrl = galleryImages[activeIndex] || galleryImages[0];
 
   return (
@@ -63,7 +63,7 @@ const ProductPopup = ({ product, isOpen, onClose }) => {
               variant="detail"
               width={1100}
               height={512}
-              fallbackSrc="/images/bestseller_bjp_flag.png"
+              fallbackSrc="/images/optimized/bestseller_bjp_flag.webp"
               alt={`${productName} - चुनाव प्रचार सामग्री उत्पाद चित्र`}
               style={{ imageRendering: "-webkit-optimize-contrast" }}
               className="w-full h-64 object-cover rounded-t-2xl contrast-[1.12] brightness-[1.08] saturate-[1.25]"

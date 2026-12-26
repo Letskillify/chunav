@@ -72,9 +72,9 @@ const CustomDesignSection = () => {
             {/* Bottom Left Artwork Illustration */}
             <div className="relative mt-2 max-w-md mx-auto lg:mx-0">
               <img 
-                src="/images/design_form_artwork.png" 
+                src="/images/optimized/design_form_artwork.webp" 
                 width={448}
-                height={336}
+                height={448}
                 loading="lazy"
                 decoding="async"
                 alt="चुनाव प्रचार सामग्री कस्टम डिज़ाइन सर्विस - बैनर, पोस्टर, झंडे" 

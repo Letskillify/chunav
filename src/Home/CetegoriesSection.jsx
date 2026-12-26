@@ -1,41 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
-import { doc, onSnapshot } from "firebase/firestore";
-import { db } from "../Firebase";
+import { useSiteMedia } from "../context/siteMediaStore";
 import OptimizedImage from "../Component/OptimizedImage";
-
-const parties = [
-  { id: 1, name: "BJP", icon: "/images/BJP.png", slug: "बीजेपी" },
-  { id: 2, name: "कांग्रेस", icon: "/images/congress.png", slug: "कांग्रेस" },
-  { id: 8, name: "अन्य पार्टियां", icon: "/images/other_parties.svg", slug: "अन्य" },
-  { id: 3, name: "RJD", icon: "/images/Rdj.jpg", slug: "आरडीजे-पार्टी" },
-  { id: 4, name: "JD(U)", icon: "/images/jdu.png", slug: "जेडीयू-पार्टी" },
-  { id: 5, name: "LJP", icon: "/images/ljp.svg", slug: "अन्य" },
-  { id: 6, name: "BSP", icon: "/images/bsp.svg", slug: "अन्य" },
-  { id: 7, name: "SP", icon: "/images/sp.svg", slug: "अन्य" },
-  { id: 9, name: "जैन सामग्री", icon: "/images/jain.jpg", slug: "जैन-सामग्री" },
-  { id: 10, name: "धार्मिक सामग्री", icon: "/images/dharmik.jpg", slug: "धार्मिक-सामग्री" },
-  { id: 11, name: "साड़ियाँ", icon: "/images/shadiya.jpg", slug: "साड़ियाँ" },
-  { id: 12, name: "शाल", icon: "/images/shaal.jpg", slug: "शाल" },
-  { id: 13, name: "टोपी", icon: "/images/cap.jpg", slug: "टोपी" }
-];
+import { HOME_CATEGORIES } from "../config/categoriesConfig";
 
 const CategoriesSection = () => {
   const navigate = useNavigate();
-  const [categoryOverrides, setCategoryOverrides] = useState({});
-
-  useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, "site_media", "homepage"),
-      (snap) => {
-        if (snap.exists()) {
-          setCategoryOverrides(snap.data().categoryImages || {});
-        }
-      },
-      () => {}
-    );
-    return () => unsub();
-  }, []);
+  const { siteMedia } = useSiteMedia();
+  const categoryOverrides = siteMedia?.categoryImages || {};
 
   const handlePartyClick = (slug) => {
     navigate(`/categories/${encodeURIComponent(slug)}`);
@@ -80,9 +52,9 @@ const CategoriesSection = () => {
           </div>
         </div>
 
-        {/* Circular Party Items Row */}
-        <div className="grid grid-cols-4 md:flex md:flex-wrap md:justify-center md:items-center gap-3 sm:gap-6 md:gap-8 lg:gap-10">
-          {parties.map((party) => (
+        {/* Circular Party & Category Items Row */}
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:flex md:flex-wrap md:justify-center md:items-center gap-3 sm:gap-6 md:gap-8 lg:gap-10">
+          {HOME_CATEGORIES.map((party) => (
             <div 
               key={party.id}
               onClick={() => handlePartyClick(party.slug)}
@@ -91,7 +63,12 @@ const CategoriesSection = () => {
               {/* Circular Badge */}
               <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 rounded-full bg-white border-2 border-gray-100 p-0.5 shadow-[0_4px_12px_rgba(0,0,0,0.12)] group-hover:shadow-[0_6px_20px_rgba(230,81,0,0.3)] group-hover:scale-105 transition-all duration-300 overflow-hidden flex items-center justify-center">
                 <OptimizedImage 
-                  src={categoryOverrides[party.slug] || categoryOverrides[party.name] || party.icon} 
+                  src={
+                    categoryOverrides[party.firebaseValue] ||
+                    categoryOverrides[party.slug] ||
+                    categoryOverrides[party.name] ||
+                    party.icon
+                  } 
                   variant="categoryIcon"
                   width={200}
                   height={200}
