@@ -19,14 +19,15 @@ export const HOME_CATEGORIES = [
   { id: 13, name: "टोपी", adminLabel: "टोपी", icon: "/images/optimized/cap.webp", slug: "टोपी", firebaseValue: "टोपी" },
   { id: 14, name: "Samajwadi Party", adminLabel: "Samajwadi Party (समाजवादी पार्टी)", icon: "/images/samajwadi_party.svg", slug: "samajwadi-party", firebaseValue: "Samajwadi Party" },
   { id: 15, name: "VIP Khes", adminLabel: "VIP Khes", icon: "/images/vip_khes.svg", slug: "vip-khes", firebaseValue: "VIP Khes" },
+  { id: 16, name: "Shivsena Tir Kaman", adminLabel: "Shivsena Tir Kaman (शिवसेना तीर-कमान)", icon: "/images/shivsena_tir_kaman.png", slug: "shivsena-tir-kaman", firebaseValue: "शिवसेना (तीर-कमान)" },
+  { id: 17, name: "Shivsena UBT Mashal", adminLabel: "Shivsena UBT Mashal (शिवसेना UBT)", icon: "/images/shivsena_ubt_mashal.png", slug: "shivsena-ubt-mashal", firebaseValue: "शिवसेना UBT" },
+  { id: 18, name: "NCP Ghadi", adminLabel: "NCP Ghadi (NCP घड़ी)", icon: "/images/ncp_ghadi.png", slug: "ncp-ghadi", firebaseValue: "NCP Ghadi" },
+  { id: 19, name: "NCP Sharad Pawar Tutari", adminLabel: "NCP Sharad Pawar Tutari (NCP शरद पवार)", icon: "/images/ncp_sharad_tutari.png", slug: "ncp-sharad-pawar-tutari", firebaseValue: "NCP शरद पवार" },
 ];
 
 export const EXTRA_CATEGORIES = [
   { name: "समारोह", adminLabel: "समारोह", firebaseValue: "समारोह" },
   { name: "तिरंगा", adminLabel: "तिरंगा", firebaseValue: "तिरंगा" },
-  { name: "शिवसेना (तीर-कमान)", adminLabel: "शिवसेना (तीर-कमान)", firebaseValue: "शिवसेना (तीर-कमान)" },
-  { name: "NCP शरद पवार", adminLabel: "NCP शरद पवार", firebaseValue: "NCP शरद पवार" },
-  { name: "शिवसेना UBT", adminLabel: "शिवसेना UBT", firebaseValue: "शिवसेना UBT" },
   { name: "महाराष्ट्र", adminLabel: "महाराष्ट्र", firebaseValue: "महाराष्ट्र" },
 ];
 
@@ -66,6 +67,10 @@ export function resolveCategoryTargets(rawSlug) {
     "आरडीजे": ["आरडीजे", "RJD", "आरडीजे-पार्टी"],
     "जेडीयू": ["जेडीयू", "JD(U)", "जेडीयू-पार्टी"],
     "बीजेपी": ["बीजेपी", "BJP"],
+    "शिवसेना (तीर-कमान)": ["शिवसेना (तीर-कमान)", "Shivsena Tir Kaman", "shivsena-tir-kaman", "तीर-कमान", "शिवसेना"],
+    "शिवसेना UBT": ["शिवसेना UBT", "Shivsena UBT Mashal", "shivsena-ubt-mashal", "मशाल"],
+    "NCP Ghadi": ["NCP Ghadi", "ncp-ghadi", "NCP घड़ी", "घड़ी"],
+    "NCP शरद पवार": ["NCP शरद पवार", "NCP Sharad Pawar Tutari", "ncp-sharad-pawar-tutari", "NCP Sharad Panwar Tutari", "तुतारी"],
   };
 
   if (matchedHome) {

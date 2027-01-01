@@ -61,16 +61,16 @@ const NewArrivals = () => {
           collection(db, "products"),
           where("isNewArrival", "==", true),
           orderBy("createdAt", "desc"),
-          limit(10)
+          limit(50)
         );
         let snap = await getDocs(orderedQuery);
 
-        // If composite index isn't built yet or legacy docs lack createdAt, fall back to single-field equality query with limit(10)
+        // If composite index isn't built yet or legacy docs lack createdAt, fall back to single-field equality query with limit(50)
         if (snap.empty) {
           const fallbackQuery = query(
             collection(db, "products"),
             where("isNewArrival", "==", true),
-            limit(10)
+            limit(50)
           );
           snap = await getDocs(fallbackQuery);
         }
@@ -83,7 +83,7 @@ const NewArrivals = () => {
           const fallbackQuery = query(
             collection(db, "products"),
             where("isNewArrival", "==", true),
-            limit(10)
+            limit(50)
           );
           const snap = await getDocs(fallbackQuery);
           if (active) {

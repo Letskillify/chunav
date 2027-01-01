@@ -14,7 +14,7 @@ import { FiArrowRight } from "react-icons/fi";
 import ProductPopup from "../Component/ProductPopup";
 import SEO from "../Component/SEO";
 import OptimizedImage from "../Component/OptimizedImage";
-import { resolveCategoryTargets } from "../config/categoriesConfig";
+import { HOME_CATEGORIES, resolveCategoryTargets } from "../config/categoriesConfig";
 
 const PAGE_SIZE = 8;
 
@@ -61,8 +61,17 @@ const AllCategories = () => {
     seenIds: new Set(),
   });
 
+  const matchedHomeCategory = selectedCategory
+    ? HOME_CATEGORIES.find(
+        (c) =>
+          c.slug === selectedCategory ||
+          c.firebaseValue === selectedCategory ||
+          c.name === selectedCategory
+      )
+    : null;
+
   const formattedCategoryName = selectedCategory
-    ? selectedCategory.replace(/-/g, " ")
+    ? matchedHomeCategory?.name || selectedCategory.replace(/-/g, " ")
     : searchTerm
     ? `"${searchTerm}"`
     : "सभी";
